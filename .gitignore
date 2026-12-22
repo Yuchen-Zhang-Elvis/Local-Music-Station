@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Build output and test coverage
+dist/
+coverage/
+*.tsbuildinfo
+
+# Logs and caches
+*.log
+.npm-cache/
+.electron-cache/
+
+# Personal audio and lyrics
+*.mp3
+*.flac
+*.wav
+*.m4a
+*.aac
+*.ogg
+*.oga
+*.opus
+*.webm
+*.wma
+*.lrc
+
+# Demo music directory
+/demo-music/*
+
+# Allow generated test audio
+!/demo-music/01 - Midnight Drive.wav
+!/demo-music/02 - Sunrise Signal.wav
+
+# Local application data
+/data/
+.env
+.env.local
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini

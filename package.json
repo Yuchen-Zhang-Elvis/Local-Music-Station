@@ -1,0 +1,38 @@
+{
+  "name": "local-music",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local-first desktop music player",
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "pnpm build && electron .",
+    "test": "vitest run",
+    "dev": "pnpm start",
+    "test:watch": "vitest test/",
+    "format": "biome format src test",
+    "format:fix": "biome format --write src test",
+    "lint": "biome check src test",
+    "lint:fix": "biome check --write src test"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "music-metadata": "12.7.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "typescript": "~5.9.3",
+    "@types/node": "^24.0.0",
+    "vitest": "^4.0.0",
+    "@biomejs/biome": "2.5.5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron",
+      "esbuild"
+    ]
+  }
+}
