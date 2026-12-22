@@ -1,8 +1,8 @@
-# Local Music · V0.1.2
+# Local Music Station · V0.1.3
 
 **A local-first desktop music player for Windows.**
 
-Built with TypeScript and Electron, Local Music brings locally stored audio into a single, searchable library. The goal is to provide a lightweight, private listening experience with flexible music organization and a desktop interface that adapts to the time of day.
+Built with TypeScript and Electron, Local Music Station brings locally stored audio into a searchable music library. The project aims to provide a lightweight, private and personalized listening experience through flexible music organization, dynamic visual themes and modular desktop features.
 
 [简体中文](#简体中文)
 
@@ -10,40 +10,144 @@ Built with TypeScript and Electron, Local Music brings locally stored audio into
 
 ### 1. Features
 
-- **Local music library:** Select a folder, recursively discover supported audio files, and rescan when its contents change.
-- **Metadata:** Read track titles, artists, albums and durations. Missing or unreadable metadata falls back to available file information.
-- **Instant search:** Search titles, artists, albums and relative file paths using case-insensitive keywords. Multiple space-separated keywords must all match.
-- **Playback:** Play, pause, seek, change volume, skip tracks and repeat a single track.
-- **Circadian themes:** Four local-time palettes with continuous three-color breathing, a time-dependent daytime background, and a translucent song list.
-- **Local-first operation:** No account, cloud service, online music search or telemetry. Original audio files are not modified.
+- **Local Music Library:** Recursively discover supported audio files within a selected folder and rescan the library when its contents change.
+- **Metadata Extraction:** Read track titles, artists, albums and durations, with fallback handling for missing or unreadable metadata.
+- **Instant Search:** Search titles, artists, albums and relative file paths using case-insensitive keywords. Multiple space-separated keywords must all match.
+- **Music Playback:** Play, pause, seek, adjust volume, skip tracks and enable single-track repeat.
+- **Circadian Themes:** Four local-time themes with continuous three-color breathing animations.
+- **Dynamic Backgrounds:** Multi-stage background transitions throughout the morning and afternoon, with an independently animated upper-right glow.
+- **Translucent Music Library:** A semi-transparent song list that allows the dynamic background to remain visible.
+- **Theme Time Machine (Experimental):** An interactive virtual clock for manually adjusting and previewing circadian themes without changing system time.
+- **Local-First Operation:** No account, cloud service, online music search or telemetry. Original audio files remain unchanged.
 
-### 2. Circadian themes
+### 2. Circadian Theme System
 
-| Local time | Theme | Palette |
+#### 2.1 Theme Schedule
+
+The application selects its visual theme according to local time.
+
+| Local Time | Theme | Visual Style |
 | --- | --- | --- |
-| 06:00–12:00 | Mint Awakening | Dark to mint green to warm white; mint and cyan accents |
-| 12:00–17:00 | Rosy Afternoon | Warm white to cream yellow to caramel brown to dark; rose-red accents |
-| 17:00–21:00 | Sunset | Dark background, sunset orange |
-| 21:00–06:00 | Midnight | Dark background, alternating gold and purple |
+| 06:00–12:00 | Mint Awakening | Dark to mint green to warm white, with mint and cyan accents |
+| 12:00–17:00 | Rosy Afternoon | Warm white to cream yellow, caramel brown and dark, with rose-red accents |
+| 17:00–21:00 | Sunset Glow | Dark background with warm orange and red accents |
+| 21:00–06:00 | Midnight Glow | Dark background with gold, rose and purple accents |
 
-The starting time is inclusive and the ending time is exclusive. The theme and daytime background progress are refreshed every 15 seconds and when the window regains focus. CSS interpolates between three accent colors at a linear rate over 10 seconds in each direction (20 seconds per full cycle), without an intentional pause at the endpoints. The accent animation respects the system's reduced-motion preference.
+The starting time is inclusive and the ending time is exclusive.
 
-The main background follows these local-time color anchors:
+In normal mode, the application refreshes its theme and background progress every 15 seconds and when the window regains focus.
 
-| Time | Background | Hex |
+#### 2.2 Breathing Color Animation
+
+Each theme contains three accent color anchors. CSS continuously interpolates between these colors using linear animation.
+
+| Parameter | Value |
+| --- | --- |
+| Color anchors per theme | 3 |
+| Directional transition duration | 10 seconds |
+| Full animation cycle | 20 seconds |
+| Timing function | Linear |
+| Intentional endpoint pause | None |
+| Animation direction | Alternating |
+| Reduced-motion preference | Supported |
+
+The breathing accent is shared by buttons, selected tracks, playback controls and decorative interface elements.
+
+#### 2.3 Dynamic Daytime Background
+
+The main background follows a series of time-dependent color anchors.
+
+| Local Time | Background | Hex |
 | --- | --- | --- |
-| 06:00 | Morning dark | `#11151c` |
-| 09:00 | Mint green | `#73b69f` |
-| 12:00 | Warm white | `#faf3eb` |
-| 13:40 | Cream yellow | `#e7cb89` |
-| 15:20 | Caramel brown | `#9c6745` |
-| 17:00 | Sunset dark | `#171311` |
+| 06:00 | Morning Dark | `#11151c` |
+| 09:00 | Mint Green | `#73b69f` |
+| 12:00 | Warm White | `#faf3eb` |
+| 13:40 | Cream Yellow | `#e7cb89` |
+| 15:20 | Caramel Brown | `#9c6745` |
+| 17:00 | Sunset Dark | `#171311` |
 
-TypeScript computes the daytime transition progress; CSS uses `color-mix()` to interpolate between the anchors and `radial-gradient()` to retain the breathing glow near the upper-right corner. The glow blends the current background with the animated accent. Sunset and midnight retain their original background behavior. The song list uses a 60% opaque background with fully opaque text and theme-specific readability adjustments. The sidebar, playback controls and other non-background theme colors retain their existing palettes.
+The morning transition passes through mint green rather than directly interpolating between black and white.
 
-**Known limitation:** Text directly over the main background, particularly the library heading and status, may lose contrast near the daytime transition endpoints. Color contrast and transitions still require visual verification in the desktop application.
+The afternoon transition passes through cream yellow and caramel brown before reaching the sunset background.
 
-### 3. Getting started
+TypeScript calculates the current transition progress, while CSS uses `color-mix()` to interpolate between adjacent color anchors.
+
+Sunset and midnight retain their original background behavior.
+
+#### 2.4 Dynamic Breathing Glow
+
+The main background consists of three conceptual regions:
+
+- **Region A:** Time-dependent primary background.
+- **Region B:** Upper-right decorative glow driven by the animated accent color.
+- **Region C:** Continuous gradient connecting the primary background and the glow.
+
+The glow is rendered using CSS `radial-gradient()` and `color-mix()`.
+
+The primary background follows the active clock, while the accent animation operates independently. CSS automatically recalculates the intermediate gradient whenever either color changes.
+
+This separation avoids the need for JavaScript-based per-frame color rendering.
+
+#### 2.5 Translucent Music Library
+
+The song list uses a background opacity of 60%, allowing the dynamic background to remain partially visible.
+
+Text, controls and borders retain their own opacity. Theme-specific color adjustments improve readability over changing daytime backgrounds.
+
+### 3. Theme Time Machine (Experimental)
+
+Introduced in V0.1.3, Theme Time Machine is an experimental interface for testing and manually previewing the circadian theme system.
+
+The feature is accessible through a small clock button below the music folder controls in the sidebar.
+
+#### 3.1 Controls
+
+- A compact popup contained within the sidebar.
+- An interactive 24-hour analog clock.
+- A draggable blue hour hand.
+- A digital display of the selected virtual time.
+- Keyboard adjustment using arrow keys.
+- A short opening animation.
+- A close button and Escape-key support.
+
+#### 3.2 Virtual Time Behavior
+
+Opening the clock initializes the preview using the current local time.
+
+Dragging the hour hand changes the virtual time and immediately updates the corresponding theme and dynamic background.
+
+After the pointer is released, virtual time continues advancing at normal speed.
+
+For example, setting the clock to 16:59 will cause the application to enter the sunset theme approximately one minute later.
+
+Closing the clock restores the actual local time immediately.
+
+| Mode | Time Source | Update Frequency |
+| --- | --- | --- |
+| Normal operation | System local time | Every 15 seconds |
+| Experimental preview | Virtual clock | Every second |
+| Pointer dragging | Selected dial position | During interaction |
+| Preview closed | System local time | Immediate |
+
+#### 3.3 Implementation
+
+The virtual clock maintains an independent time anchor and uses `performance.now()` to calculate elapsed time.
+
+The existing theme selection and background calculation functions receive time from the active clock.
+
+The virtual clock does not modify the operating system clock, system settings, music playback position or original audio files.
+
+Music playback remains independent of the preview session.
+
+#### 3.4 Experimental Limitations
+
+The feature is primarily intended for development, visual testing and theme evaluation.
+
+Some interface elements, particularly the sidebar and bottom playback controls, may transition abruptly when crossing theme boundaries.
+
+Further transition refinements are planned for future releases.
+
+### 4. Getting Started
 
 #### Requirements
 
@@ -54,16 +158,23 @@ TypeScript computes the daytime transition progress; CSS uses `color-mix()` to i
 
 No separate Electron installation, Python environment, database server or C++ compiler is required for the current version.
 
-#### Installation and startup
+#### Installation
 
-Clone or download this repository, open its root folder in VS Code, and open the integrated terminal. Confirm that Node.js and pnpm are available:
+Clone or download this repository:
+
+```bash
+git clone https://github.com/Yuchen-Zhang-Elvis/Local-Music-Station.git
+cd Local-Music-Station
+```
+
+Confirm the development environment:
 
 ```bash
 node -v
 pnpm -v
 ```
 
-Install dependencies, compile, test and start:
+Install dependencies, compile, test and launch:
 
 ```bash
 pnpm install
@@ -72,141 +183,338 @@ pnpm test
 pnpm start
 ```
 
-The initial installation requires an internet connection. Playback works offline after installation. `pnpm start` also runs the build automatically.
+The initial installation requires an internet connection. Music playback works offline after installation.
 
-If pnpm reports that Electron's installation script was blocked, run `pnpm approve-builds`, approve only the required trusted dependencies (`electron` and `esbuild`, if listed), and run `pnpm rebuild electron`. The package configuration already declares these permitted build dependencies.
+`pnpm start` also runs the application build automatically.
 
-#### Optional: keep download caches off the system drive
+If pnpm reports that Electron's installation script was blocked, run:
 
-For computers with limited space on C:, set the Electron cache before installing dependencies. For example, in Git Bash:
+```bash
+pnpm approve-builds
+pnpm rebuild electron
+```
+
+Approve only required and trusted dependencies.
+
+#### Optional: External Download Cache
+
+For computers with limited system-drive storage, the Electron download cache can be placed on another drive.
+
+Git Bash:
 
 ```bash
 export ELECTRON_CACHE="E:/DevCache/electron"
 pnpm install
 ```
 
-Or in PowerShell:
+PowerShell:
 
 ```powershell
 $env:ELECTRON_CACHE = "E:\DevCache\electron"
 pnpm install
 ```
 
-Use `pnpm store path` to inspect the existing pnpm store before changing its location. Reusing an existing store avoids unnecessary downloads. Adjust the example paths to suit your computer.
+Inspect the existing pnpm store before changing its location:
 
-### 4. Using Local Music
-
-1. Click **选择音乐文件夹** (Select music folder).
-2. Select a folder containing audio files, or use the generated WAV samples in `demo-music/`.
-3. Click a track to play it. Use the bottom controls to pause, skip, seek, adjust volume or toggle single-track repeat.
-4. Use the search field to narrow the visible list, or click **重新扫描** (Rescan) after changing files.
-
-The interface currently uses Chinese labels. Supported extensions include MP3, WAV, FLAC, OGG/OGA, Opus, M4A, AAC and WebM. Actual playback depends on the internal codec and Chromium's decoding support. DRM-protected audio and WMA are not supported.
-
-**Current playback behavior:** Search filters the displayed list without changing the playback queue. Manual previous/next wraps around the queue; pressing previous after more than three seconds returns to the current track's beginning. Automatic sequential playback stops at the final track unless single-track repeat is enabled. Selecting a new folder or rescanning resets the queue; canceling folder selection preserves the existing library.
-
-Metadata parsing and playback are separate operations: a file with missing artist information may still play normally. A scan warning does not necessarily mean a file is unplayable. Music folders, edited metadata, tags and playlists are not yet persisted between sessions.
-
-### 5. Architecture
-
-```text
-src/
-  main.ts                 Electron lifecycle, IPC and resource protocols
-  preload.cts             Restricted renderer API through contextBridge
-  shared/
-    music.ts              Track types, search and formatting
-    playback-queue.ts     Queue and navigation logic
-  server/services/
-    scanner.ts            File discovery and metadata extraction
-    media.ts              Read-only audio streaming and HTTP Range support
-  renderer/
-    index.ts              DOM rendering and event binding
-    player.ts             Audio playback controller
-    theme.ts              Local-time theme selection and background progress
-public/
-  index.html              Interface structure
-  style.css               Layout, palettes, background mixing and color animations
-test/
-  core.test.ts            Core behavior tests
-  theme.test.ts           Theme selection and background progress tests
-  tsconfig.json           Test-only TypeScript configuration
-implementation-plans/    Development plans
-demo-music/               Generated test audio
+```bash
+pnpm store path
 ```
 
-The application uses native HTML, CSS and TypeScript rather than a separate frontend framework. Electron provides desktop integration; `music-metadata` reads audio metadata, and Chromium's `HTMLAudioElement` handles decoding and playback. IPC connects the renderer with the main process without introducing a separate HTTP server.
+Adjust the example paths according to the local storage configuration.
 
-Business logic is separated from interface and system operations. Typed interfaces, encapsulated playback state, dependency injection and behavior-based tests support maintainability. File paths are managed in the main process, and the renderer accesses tracks through IDs. The scanner skips symbolic links and limits concurrent metadata reads. Media streaming supports byte ranges for seeking.
+### 5. Using Local Music Station
 
-### 6. Development and testing
+1. Click **选择音乐文件夹** (Select Music Folder).
+2. Select a folder containing supported audio files, or use the generated WAV samples in `demo-music/`.
+3. Select a track to begin playback.
+4. Use the bottom playback controls to pause, skip, seek, adjust volume or enable single-track repeat.
+5. Use the search field to filter the visible music library.
+6. Click **重新扫描** (Rescan) after modifying the music folder.
+7. Open the experimental theme clock to preview a different time of day.
+
+#### Supported Audio Formats
+
+| Format | Extension |
+| --- | --- |
+| MP3 | `.mp3` |
+| WAV | `.wav` |
+| FLAC | `.flac` |
+| Ogg | `.ogg`, `.oga` |
+| Opus | `.opus` |
+| MPEG-4 Audio | `.m4a` |
+| AAC | `.aac` |
+| WebM Audio | `.webm` |
+
+Actual playback capability depends on the internal audio codec and Chromium's decoding support.
+
+DRM-protected audio and WMA are not supported.
+
+Metadata extraction and audio decoding are separate operations. Missing metadata or a scan warning does not necessarily indicate that an audio file is unplayable.
+
+#### Playback Behavior
+
+- Search filters the displayed library without modifying the playback queue.
+- Manual previous and next controls wrap around the queue.
+- Pressing previous after more than three seconds returns to the beginning of the current track.
+- Automatic sequential playback stops at the final track unless single-track repeat is enabled.
+- Selecting a new folder or rescanning resets the playback queue.
+- Canceling folder selection preserves the existing library.
+
+Music folders, edited metadata, tags and playlists are not yet persisted between application sessions.
+
+### 6. Architecture
+
+```text
+Local-Music-Station/
+├── src/
+│   ├── main.ts
+│   ├── preload.cts
+│   ├── shared/
+│   │   ├── music.ts
+│   │   └── playback-queue.ts
+│   ├── server/
+│   │   └── services/
+│   │       ├── scanner.ts
+│   │       └── media.ts
+│   └── renderer/
+│       ├── index.ts
+│       ├── player.ts
+│       ├── theme.ts
+│       └── theme-clock.ts
+├── public/
+│   ├── index.html
+│   └── style.css
+├── test/
+│   ├── core.test.ts
+│   ├── theme.test.ts
+│   ├── theme-clock.test.ts
+│   └── tsconfig.json
+├── implementation-plans/
+├── demo-music/
+├── package.json
+├── pnpm-lock.yaml
+├── tsconfig.json
+├── biome.json
+├── .gitignore
+└── README.md
+```
+
+#### Module Responsibilities
+
+| Module | Responsibility |
+| --- | --- |
+| `main.ts` | Electron lifecycle, IPC and local resource protocols |
+| `preload.cts` | Restricted renderer API through contextBridge |
+| `music.ts` | Track types, search and formatting |
+| `playback-queue.ts` | Queue management and navigation |
+| `scanner.ts` | File discovery and metadata extraction |
+| `media.ts` | Read-only audio streaming and HTTP Range support |
+| `index.ts` | DOM rendering and interface event binding |
+| `player.ts` | Audio playback controller |
+| `theme.ts` | Theme selection and background transition progress |
+| `theme-clock.ts` | Virtual time management and interactive clock controls |
+| `index.html` | Interface structure |
+| `style.css` | Layout, palettes, transparency and animations |
+
+The application uses native HTML, CSS and TypeScript without introducing a separate frontend framework.
+
+Electron provides desktop integration, `music-metadata` handles audio metadata extraction, and Chromium's `HTMLAudioElement` handles audio decoding and playback.
+
+Business logic is separated from interface and system operations. Typed interfaces, encapsulated state, modular responsibilities and behavior-based testing support maintainability.
+
+File paths are managed by the main process. The renderer accesses tracks through IDs.
+
+The scanner skips symbolic links and limits concurrent metadata reads. Audio streaming supports byte-range requests for seeking.
+
+### 7. Development and Testing
 
 | Command | Purpose |
 | --- | --- |
+| `pnpm install` | Install project dependencies |
 | `pnpm build` | Compile application TypeScript |
-| `pnpm test` | Run the Vitest suite |
+| `pnpm test` | Run Vitest tests |
 | `pnpm test:watch` | Run tests in watch mode |
-| `pnpm exec tsc -p test/tsconfig.json` | Type-check tests without emitting JavaScript |
+| `pnpm exec tsc -p test/tsconfig.json` | Type-check test files |
 | `pnpm lint` | Check code using Biome |
-| `pnpm format:fix` | Apply formatting |
-| `pnpm start` | Build and launch the desktop application |
+| `pnpm format:fix` | Apply code formatting |
+| `pnpm start` | Build and launch the application |
 
-Core tests cover queue behavior, search, file discovery, metadata fallback and media streaming. Theme tests cover local-time theme boundaries and daytime background progress, including intermediate color anchor times and the absence of daytime transitions during sunset and midnight.
+#### Test Coverage
 
-Unit tests do not replace desktop integration testing. When changing the player or UI, also verify real local audio playback, seeking, repeat behavior, folder switching, all four theme palettes and color contrast on Windows.
+**Core tests**
 
-### 7. Privacy and security
+- Playback queue behavior.
+- Previous and next track navigation.
+- Search and filtering.
+- File discovery.
+- Metadata fallback.
+- Audio streaming.
 
-Local Music reads audio files without modifying, moving, deleting or uploading them. The application uses context isolation, sandboxing, disabled renderer Node integration, restricted IPC and local resource allowlists, and a Content Security Policy that restricts network resources. These measures are not a complete security audit; use trusted local media files.
+**Theme tests**
 
-Keep personal music, lyrics, local databases and secrets outside the repository or exclude them through `.gitignore`. Only original, generated or appropriately licensed sample assets should be committed. Commit `pnpm-lock.yaml` for reproducible dependency installation; do not commit `node_modules/` or `dist/`.
+- Local-time theme boundaries.
+- Morning and afternoon transition progress.
+- Intermediate background anchor times.
+- Sunset and midnight background behavior.
 
-### 8. Roadmap
+**Theme clock tests**
 
-| Version | Planned development |
-| --- | --- |
-| V0.1.0 | Local playback, library search and initial circadian themes |
-| V0.1.1 | Three-color breathing transitions, 10-second directional animation and Rosy Afternoon |
-| V0.1.2 | Multi-stage daytime backgrounds, retained breathing glow and translucent song list (current) |
-| V0.2 | Fixed tag catalog, up to five tags per track, tag-selection dialog, batch tagging, AND/OR filtering, dynamic playlists, persistent metadata and tags, click and active-track effects |
-| V0.3 | Draggable, always-on-top mini player with shared playback state |
-| V0.4 | LRC parsing, synchronized translucent desktop lyrics and optional mouse-through behavior |
-| Future | Audio fingerprint matching, optional local AI-assisted tagging and other modular extensions |
+- Clock angle-to-time conversion.
+- Invalid positions near the dial center.
+- Initialization from local time.
+- Virtual time progression after manual adjustment.
+- Midnight rollover.
+- Restoration of local time after closing the preview.
 
-For V0.2, persistent song identity will be separated from filesystem paths. The intended approach is a local repository with content hashes for identical files and explicit links between alternate encodings. Audio fingerprints may later assist with matching equivalent recordings. The current path-based track IDs do not yet provide this persistence.
+Unit tests do not replace desktop integration testing.
 
-### 9. Technologies
+Interface changes should also be evaluated through actual Windows desktop playback, visual inspection and manual interaction.
 
-[TypeScript](https://www.typescriptlang.org/) · [Electron](https://github.com/electron/electron) · [music-metadata](https://github.com/Borewit/music-metadata) · [HTMLAudioElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLAudioElement) · [Vitest](https://vitest.dev/) · [Biome](https://biomejs.dev/) · [pnpm](https://pnpm.io/)
+### 8. Privacy and Security
+
+Local Music Station does not modify, move, delete or upload original audio files.
+
+The application uses:
+
+- Electron context isolation.
+- Renderer sandboxing.
+- Disabled renderer Node integration.
+- Restricted IPC interfaces.
+- Local resource allowlists.
+- Content Security Policy.
+
+The experimental theme clock operates entirely within the application and does not modify operating system settings.
+
+These measures do not constitute a complete security audit. Trusted local media files are recommended.
+
+Personal music, lyrics, local databases and secrets should remain outside the repository or be excluded through `.gitignore`.
+
+Only original, generated or appropriately licensed sample assets should be committed.
+
+### 9. Known Limitations
+
+- Text directly over the changing main background may lose contrast at certain times of day.
+- Sidebar and bottom playback themes may switch abruptly across time boundaries.
+- Repeated clicks or double-click interactions may cause redundant track-loading operations.
+- Missing or unreadable metadata may result in English fallback labels within the Chinese interface.
+- Track identity is currently based on filesystem paths.
+- Music tags, custom metadata and playlists are not yet persistent.
+- The experimental theme clock requires further interface refinement.
+
+### 10. Development Roadmap
+
+| Version | Release | Development |
+| --- | --- | --- |
+| V0.1.0 | Local Music Station | Local playback, metadata extraction, search and initial themes |
+| V0.1.1 | Circadian Theme | Three-color breathing animations and Rosy Afternoon |
+| V0.1.2 | Circadian Background | Multi-stage daytime backgrounds, dynamic glow and translucent library |
+| V0.1.3 | Theme Time Machine | Experimental virtual theme clock (current) |
+| V0.2.0 | Smart Music Library | Song identity, tags, dynamic playlists and persistence |
+| V0.3.0 | Mini Player | Draggable, always-on-top mini player |
+| V0.4.0 | Desktop Lyrics | Synchronized translucent desktop lyrics |
+| Future | Modular Extensions | Audio fingerprint matching and optional local AI assistance |
+
+#### V0.2.0 — Smart Music Library
+
+The next major development stage focuses on music organization and persistent local data.
+
+Planned features:
+
+- Content-based song identity using SHA-256.
+- Separation of persistent song identity from filesystem paths.
+- A predefined tag catalog.
+- Up to five tags per track.
+- Individual and batch tag editing.
+- AND/OR tag filtering.
+- Rule-based dynamic playlists.
+- Persistent tags and manually edited metadata.
+- Metadata editing without modifying original audio files.
+- Improved interaction feedback and active-track effects.
+- Fixes for previously identified playback and interface issues.
+
+Identical audio files are intended to share identity through content hashes. Different encodings of the same recording may require explicit association.
+
+Future audio fingerprint matching may assist with recognizing equivalent recordings.
+
+#### V0.3.0 — Mini Player
+
+- Compact desktop playback window.
+- Always-on-top mode.
+- Draggable interface.
+- Shared playback state with the main application.
+
+#### V0.4.0 — Desktop Lyrics
+
+- Local LRC lyric parsing.
+- Real-time lyric synchronization.
+- Translucent desktop lyric overlay.
+- Adjustable position and opacity.
+- Optional mouse-through behavior.
+
+### 11. Technologies
+
+- [TypeScript](https://www.typescriptlang.org/)
+- [Electron](https://github.com/electron/electron)
+- [music-metadata](https://github.com/Borewit/music-metadata)
+- [HTMLAudioElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLAudioElement)
+- [Vitest](https://vitest.dev/)
+- [Biome](https://biomejs.dev/)
+- [pnpm](https://pnpm.io/)
 
 ---
 
 ## 简体中文
 
-**Local Music 是一款以本地音乐库为核心的 Windows 桌面播放器。**
+**Local Music Station 是一款以本地音乐管理为核心的 Windows 桌面音乐播放器。**
 
-项目使用 TypeScript 和 Electron 开发，旨在提供简洁、私密的听歌体验，将本地音频管理、实时搜索、播放控制和随时间变化的界面融为一体，并逐步扩展音乐分类和桌面播放功能。
+项目使用 TypeScript 和 Electron 开发，旨在提供轻量、私密且具有个性化视觉体验的本地音乐播放环境，并通过模块化开发逐步扩展音乐管理、动态歌单、迷你播放器及桌面歌词等功能。
 
 ### 1. 主要功能
 
-- **本地音乐库：** 选择文件夹，递归扫描支持的音频文件，并在文件变化后重新扫描。
-- **元数据读取：** 获取歌曲名称、歌手、专辑及时长；信息缺失或解析失败时使用可用的文件信息作为回退。
-- **实时搜索：** 支持歌名、歌手、专辑及相对路径搜索，不区分英文大小写；空格分隔的多个关键词必须全部匹配。
-- **音乐播放：** 播放、暂停、进度跳转、音量调节、上一首、下一首及单曲循环。
-- **昼夜动态主题：** 根据本地时间自动选择四套主题，支持三色连续呼吸、白天背景渐变和半透明歌曲列表。
+- **本地音乐库：** 递归扫描指定文件夹中的音频文件，支持重新扫描。
+- **元数据读取：** 读取歌曲名称、歌手、专辑及时长，并处理信息缺失与解析失败的情况。
+- **实时搜索：** 支持歌名、歌手、专辑和相对路径搜索，不区分英文大小写，多个关键词必须全部匹配。
+- **音乐播放：** 播放、暂停、进度跳转、音量调节、切歌和单曲循环。
+- **昼夜动态主题：** 根据时间自动选择四套主题，支持三色连续呼吸动画。
+- **动态背景：** 清晨和午后采用多阶段背景渐变，同时保留右上角动态呼吸光斑。
+- **半透明歌曲列表：** 在保持文字独立不透明的同时，使动态背景能够部分透过列表。
+- **主题时光钟（实验性）：** 通过交互式虚拟时钟手动预览不同时间的动态主题。
 - **本地优先：** 无账号、云服务、联网歌曲搜索或遥测，不修改原始音频文件。
 
-### 2. 昼夜动态主题
+### 2. 昼夜动态主题系统
 
-| 本地时间 | 主题 | 配色 |
+#### 2.1 主题时间表
+
+| 本地时间 | 主题 | 视觉风格 |
 | --- | --- | --- |
 | 06:00–12:00 | 薄荷苏醒 | 黑色至薄荷绿再至暖奶白，青绿色点缀 |
-| 12:00–17:00 | 午后微醺 | 暖奶白至奶油黄、焦糖棕再至深色，玫瑰红色点缀 |
-| 17:00–21:00 | 日落余晖 | 黑底落日橙色 |
-| 21:00–06:00 | 午夜流光 | 黑底金色与紫色交替渐变 |
+| 12:00–17:00 | 午后微醺 | 暖奶白至奶油黄、焦糖棕再至深色，玫瑰红点缀 |
+| 17:00–21:00 | 日落余晖 | 深色背景与暖橙红色 |
+| 21:00–06:00 | 午夜流光 | 深色背景与金色、玫瑰色及紫色 |
 
-时间区间包含起始时间，不包含结束时间。程序读取本地系统时钟，每隔 15 秒以及窗口重新获得焦点时更新主题和白天背景渐变进度。CSS 控制三种主题色之间的匀速双向渐变，单向 10 秒，完整往返周期为 20 秒，端点不设置停留时间。主题色动画遵循系统的减少动态效果设置。
+时间区间包含起始时间，不包含结束时间。
 
-主体背景按照以下本地时间颜色锚点变化：
+正常模式下，程序每隔15秒以及窗口重新获得焦点时更新主题和背景渐变进度。
+
+#### 2.2 三色呼吸动画
+
+每个主题包含三个颜色锚点，通过 CSS 实现连续的双向线性渐变。
+
+| 参数 | 数值 |
+| --- | --- |
+| 每个主题的颜色锚点 | 3 |
+| 单向渐变时间 | 10秒 |
+| 完整往返周期 | 20秒 |
+| 渐变速度 | 线性 |
+| 端点停留时间 | 无主动停留 |
+| 动画方向 | 往返循环 |
+| 减少动态效果设置 | 支持 |
+
+按钮、播放控件、当前歌曲高亮以及界面装饰元素共享动态主题色。
+
+#### 2.3 白天动态背景
+
+主体背景根据时间在多个颜色锚点之间逐渐变化。
 
 | 时间 | 背景色 | 色号 |
 | --- | --- | --- |
@@ -217,31 +525,115 @@ For V0.2, persistent song identity will be separated from filesystem paths. The 
 | 15:20 | 焦糖棕 | `#9c6745` |
 | 17:00 | 傍晚黑 | `#171311` |
 
-TypeScript 负责计算白天背景渐变进度，CSS 通过 `color-mix()` 在相邻颜色锚点之间插值，并通过 `radial-gradient()` 保留右上角的呼吸光斑。光斑颜色由当前主背景和实时主题色混合生成。傍晚和午夜保留原有背景机制。歌曲列表背景采用 60% 不透明度，文字保持完全不透明，并针对不同时段调整列表内部文字可读性。侧边栏、播放控件及其他非背景组件保留原有主题配色。
+清晨通过薄荷绿完成从黑色到暖奶白的过渡，而不是直接进行黑白插值。
 
-**已知局限：** 直接位于主体背景上的文字（尤其是音乐库标题和状态文字）在接近白天渐变端点时可能出现对比度不足。颜色对比度和切换效果仍需在实际桌面应用中进行视觉验收。
+午后通过奶油黄和焦糖棕逐渐过渡至傍晚的深色背景。
 
-### 3. 安装与启动
+TypeScript 负责计算当前时间对应的渐变进度，CSS 通过 `color-mix()` 在相邻颜色锚点之间进行插值。
+
+傍晚和午夜暂时保留原有背景机制。
+
+#### 2.4 动态呼吸光斑
+
+主体背景在设计上分为三个区域：
+
+- **A区域：** 随时间变化的主体背景。
+- **B区域：** 随主题色进行呼吸式变化的右上角光斑。
+- **C区域：** 连接主体背景与光斑的连续渐变区域。
+
+通过 CSS 的 `radial-gradient()` 和 `color-mix()` 实现动态背景混色。
+
+主体背景随当前时间变化，呼吸主题色独立运行。任一颜色发生变化时，CSS 自动重新计算中间渐变区域。
+
+不需要使用 JavaScript 逐帧计算和渲染背景颜色。
+
+#### 2.5 半透明歌曲列表
+
+歌曲列表背景采用60%的不透明度，使动态主体背景能够部分透过列表。
+
+文字、边框及控件保持各自独立的不透明度，并针对不同时段进行颜色调整，以改善文字可读性。
+
+### 3. 主题时光钟（实验性功能）
+
+V0.1.3 引入 Theme Time Machine，即主题时光钟。
+
+该功能主要用于动态主题开发、视觉测试和手动预览，可通过侧边栏音乐文件夹控制区域下方的时钟按钮打开。
+
+#### 3.1 界面与交互
+
+- 限制在侧边栏内部的小型弹窗。
+- 24小时制交互式模拟钟表。
+- 可拖动的蓝色时针。
+- 当前虚拟时间的数字显示。
+- 支持方向键调整时间。
+- 柔和的弹窗展开动画。
+- 支持关闭按钮和 Esc 键。
+
+#### 3.2 虚拟时间机制
+
+打开时钟时，虚拟时间初始化为当前本地时间。
+
+拖动蓝色时针可以手动调整虚拟时间，主题和动态背景立即响应。
+
+松开时针后，虚拟时间继续以正常速度流逝。
+
+例如，将时钟调整到16:59，约一分钟后，播放器将自动切换至傍晚主题。
+
+关闭时钟后，程序立即恢复真实本地时间。
+
+| 运行状态 | 时间来源 | 更新频率 |
+| --- | --- | --- |
+| 正常模式 | 系统本地时间 | 每15秒 |
+| 实验性预览 | 虚拟时钟 | 每秒 |
+| 拖动指针 | 表盘选定时间 | 交互过程中实时更新 |
+| 关闭弹窗 | 系统本地时间 | 立即恢复 |
+
+#### 3.3 技术实现
+
+虚拟时钟通过独立的时间锚点保存预览状态，并使用 `performance.now()` 计算实际经过的时间。
+
+原有主题选择与背景渐变函数从当前活动时钟获取时间，不需要重新实现主题系统。
+
+虚拟时钟不会修改操作系统时间、系统设置、音乐播放进度或原始音频文件。
+
+音乐播放模块与虚拟时钟相互独立。
+
+#### 3.4 实验性功能局限
+
+当前主题时光钟主要服务于开发和视觉测试。
+
+跨越主题时间边界时，侧边栏和底部播放器的颜色切换可能略显生硬。
+
+后续版本将进一步优化跨主题过渡与交互体验。
+
+### 4. 安装与启动
 
 #### 环境要求
 
 - Windows 11（当前目标平台）
 - Node.js 22.12 或更高版本，推荐 Node.js 24
 - 推荐 pnpm 10
-- 推荐使用 VS Code 进行开发
+- 推荐使用 VS Code 开发
 
 当前版本不需要单独安装 Electron、Python、数据库服务器或 C++ 编译器。
 
-#### 安装依赖并启动
+#### 安装项目
 
-克隆或下载本仓库，在 VS Code 中打开项目根目录及集成终端，确认开发环境：
+克隆仓库：
+
+```bash
+git clone https://github.com/Yuchen-Zhang-Elvis/Local-Music-Station.git
+cd Local-Music-Station
+```
+
+检查开发环境：
 
 ```bash
 node -v
 pnpm -v
 ```
 
-依次执行：
+安装依赖、编译、测试并启动：
 
 ```bash
 pnpm install
@@ -250,108 +642,280 @@ pnpm test
 pnpm start
 ```
 
-首次安装需要联网，依赖安装完成后可以离线播放。`pnpm start` 也会自动执行编译。
+首次安装依赖需要联网，安装完成后可以离线播放。
 
-如果 pnpm 提示 Electron 的安装脚本被阻止，执行 `pnpm approve-builds`，仅批准必要且可信的依赖（如列表中的 `electron` 和 `esbuild`），然后执行 `pnpm rebuild electron`。项目配置已声明允许这些依赖执行构建脚本。
+`pnpm start` 会自动执行应用编译。
 
-#### 可选：将下载缓存放到非系统盘
+如果 pnpm 提示 Electron 安装脚本被阻止，可以执行：
 
-如果 C 盘空间有限，可以在安装依赖前设置 Electron 缓存位置。Git Bash 示例：
+```bash
+pnpm approve-builds
+pnpm rebuild electron
+```
+
+仅批准必要且可信的依赖。
+
+#### 可选：将下载缓存放到其他磁盘
+
+如果系统盘空间有限，可以将 Electron 下载缓存设置到其他磁盘。
+
+Git Bash：
 
 ```bash
 export ELECTRON_CACHE="E:/DevCache/electron"
 pnpm install
 ```
 
-PowerShell 示例：
+PowerShell：
 
 ```powershell
 $env:ELECTRON_CACHE = "E:\DevCache\electron"
 pnpm install
 ```
 
-使用 `pnpm store path` 查看已有 pnpm 共享依赖仓库的位置，避免重复创建仓库和下载依赖。示例路径可按个人磁盘配置调整。
+查看现有 pnpm 依赖仓库：
 
-### 4. 使用说明
-
-1. 点击「选择音乐文件夹」。
-2. 选择存放音频文件的目录，也可以选择 `demo-music/` 中自生成的 WAV 测试音频。
-3. 点击歌曲开始播放，通过底部播放器控制暂停、切歌、进度、音量和单曲循环。
-4. 使用搜索框筛选歌曲；增删文件后可点击「重新扫描」。
-
-当前界面使用中文。支持的文件扩展名包括 MP3、WAV、FLAC、OGG/OGA、Opus、M4A、AAC 和 WebM。实际播放能力取决于文件内部编码和 Chromium 的解码支持，不支持 DRM 加密音频及 WMA。
-
-**当前播放规则：** 搜索只筛选显示内容，不改变播放队列。手动上一首、下一首支持首尾循环；当前歌曲播放超过 3 秒时，点击上一首先返回歌曲开头。自动顺序播放在队列末尾停止，开启单曲循环则重复当前歌曲。重新扫描或切换文件夹会重置队列，取消文件夹选择则保留原音乐库。
-
-元数据解析与音频播放相互独立，缺少歌手信息的歌曲仍可能正常播放，扫描警告也不一定代表文件无法播放。当前版本尚未实现音乐目录、手动编辑的元数据、标签及歌单的跨会话持久化。
-
-### 5. 项目架构
-
-```text
-src/
-  main.ts                 Electron 生命周期、IPC、资源协议
-  preload.cts             通过 contextBridge 提供受限接口
-  shared/
-    music.ts              歌曲类型、搜索与格式化
-    playback-queue.ts     播放队列及切歌逻辑
-  server/services/
-    scanner.ts            文件扫描与元数据提取
-    media.ts              只读音频流与 HTTP Range 支持
-  renderer/
-    index.ts              DOM 渲染及事件绑定
-    player.ts             音频播放控制器
-    theme.ts              本地时间判断、主题更新与背景进度计算
-public/
-  index.html              页面结构
-  style.css               布局、配色、背景混色及颜色动画
-test/
-  core.test.ts            核心功能测试
-  theme.test.ts           主题选择及背景渐变进度测试
-  tsconfig.json           测试专用 TypeScript 配置
-implementation-plans/    开发计划
-demo-music/               自生成测试音频
+```bash
+pnpm store path
 ```
 
-前端采用原生 HTML、CSS 和 TypeScript，不额外引入 UI 框架。Electron 提供桌面集成能力，`music-metadata` 负责读取音频元数据，Chromium 的 `HTMLAudioElement` 负责音频解码与播放。主进程和渲染进程通过 IPC 通信，不需要独立 HTTP 服务器。
+示例路径可以根据实际磁盘配置进行调整。
 
-核心业务逻辑与界面、系统操作分离，通过类型接口、播放状态封装、依赖注入和行为测试提高可维护性。文件路径由主进程管理，渲染进程通过 ID 访问歌曲。扫描器跳过符号链接并限制元数据读取并发数。音频流支持字节范围请求，实现进度跳转。
+### 5. 使用说明
 
-### 6. 开发与测试
+1. 点击「选择音乐文件夹」。
+2. 选择包含音频文件的目录，也可以使用 `demo-music/` 中自生成的 WAV 测试音频。
+3. 选择歌曲开始播放。
+4. 使用底部播放器控制暂停、切歌、进度、音量和单曲循环。
+5. 使用搜索框筛选歌曲。
+6. 文件夹内容发生变化后，点击「重新扫描」。
+7. 点击实验性时钟按钮，可以手动预览不同时段的主题。
+
+#### 支持的音频格式
+
+| 格式 | 文件扩展名 |
+| --- | --- |
+| MP3 | `.mp3` |
+| WAV | `.wav` |
+| FLAC | `.flac` |
+| Ogg | `.ogg`, `.oga` |
+| Opus | `.opus` |
+| MPEG-4 Audio | `.m4a` |
+| AAC | `.aac` |
+| WebM Audio | `.webm` |
+
+实际播放能力取决于文件内部编码和 Chromium 的解码支持。
+
+不支持 DRM 加密音频及 WMA。
+
+元数据解析与音频解码相互独立，元数据缺失或扫描警告不一定意味着歌曲无法播放。
+
+#### 当前播放规则
+
+- 搜索只筛选显示内容，不改变播放队列。
+- 手动上一首和下一首支持首尾循环。
+- 当前歌曲播放超过3秒时，点击上一首将返回歌曲开头。
+- 自动顺序播放在队列末尾停止，开启单曲循环则重复当前歌曲。
+- 重新扫描或切换文件夹会重置播放队列。
+- 取消文件夹选择不会改变现有音乐库。
+
+当前版本尚未实现音乐目录、手动编辑的元数据、标签及歌单的跨会话持久化。
+
+### 6. 项目架构
+
+```text
+Local-Music-Station/
+├── src/
+│   ├── main.ts
+│   ├── preload.cts
+│   ├── shared/
+│   │   ├── music.ts
+│   │   └── playback-queue.ts
+│   ├── server/
+│   │   └── services/
+│   │       ├── scanner.ts
+│   │       └── media.ts
+│   └── renderer/
+│       ├── index.ts
+│       ├── player.ts
+│       ├── theme.ts
+│       └── theme-clock.ts
+├── public/
+│   ├── index.html
+│   └── style.css
+├── test/
+│   ├── core.test.ts
+│   ├── theme.test.ts
+│   ├── theme-clock.test.ts
+│   └── tsconfig.json
+├── implementation-plans/
+├── demo-music/
+├── package.json
+├── pnpm-lock.yaml
+├── tsconfig.json
+├── biome.json
+├── .gitignore
+└── README.md
+```
+
+#### 模块职责
+
+| 模块 | 职责 |
+| --- | --- |
+| `main.ts` | Electron 生命周期、IPC及本地资源协议 |
+| `preload.cts` | 通过 contextBridge 提供受限接口 |
+| `music.ts` | 歌曲类型、搜索及格式化 |
+| `playback-queue.ts` | 播放队列及切歌逻辑 |
+| `scanner.ts` | 文件扫描与元数据提取 |
+| `media.ts` | 只读音频流与 HTTP Range 支持 |
+| `index.ts` | DOM渲染及界面事件绑定 |
+| `player.ts` | 音频播放控制器 |
+| `theme.ts` | 主题选择及背景渐变进度计算 |
+| `theme-clock.ts` | 虚拟时间管理及交互式时钟 |
+| `index.html` | 页面结构 |
+| `style.css` | 布局、配色、透明度及动态效果 |
+
+前端采用原生 HTML、CSS 和 TypeScript，不额外引入前端框架。
+
+Electron 提供桌面集成能力，`music-metadata` 负责读取音频元数据，Chromium 的 `HTMLAudioElement` 负责音频解码与播放。
+
+核心业务逻辑与界面、系统操作分离，通过类型接口、状态封装、模块化职责和行为测试提高可维护性。
+
+文件路径由主进程管理，渲染进程通过歌曲 ID 访问音频。
+
+扫描器跳过符号链接并限制元数据读取并发数。音频流支持字节范围请求，实现播放进度跳转。
+
+### 7. 开发与测试
 
 | 命令 | 用途 |
 | --- | --- |
-| `pnpm build` | 编译应用 TypeScript 源码 |
+| `pnpm install` | 安装项目依赖 |
+| `pnpm build` | 编译 TypeScript 源码 |
 | `pnpm test` | 运行 Vitest 测试 |
-| `pnpm test:watch` | 持续监听并执行测试 |
-| `pnpm exec tsc -p test/tsconfig.json` | 检查测试类型，不生成 JavaScript |
+| `pnpm test:watch` | 持续监听并运行测试 |
+| `pnpm exec tsc -p test/tsconfig.json` | 检查测试文件类型 |
 | `pnpm lint` | 使用 Biome 检查代码 |
 | `pnpm format:fix` | 自动格式化代码 |
-| `pnpm start` | 编译并启动桌面应用 |
+| `pnpm start` | 编译并启动播放器 |
 
-核心测试覆盖播放队列、搜索、文件扫描、元数据回退和音频流等行为。主题测试验证本地时间边界及白天背景渐变进度，包括中间颜色锚点时间，以及傍晚和午夜不执行白天渐变的规则。
+#### 测试范围
 
-单元测试不能替代桌面端集成测试。修改播放器或界面后，还应在 Windows 上检查真实音频播放、进度跳转、循环模式、文件夹切换、四套主题及文字对比度。
+**核心功能测试**
 
-### 7. 隐私与安全
+- 播放队列。
+- 上一首与下一首切换。
+- 搜索与筛选。
+- 文件扫描。
+- 元数据回退。
+- 音频流。
 
-Local Music 不修改、移动、删除或上传原始音频。项目启用上下文隔离、沙箱、禁用渲染进程的 Node 集成，限制 IPC、本地资源协议访问，并通过内容安全策略限制网络资源。这些措施不等于完整安全审计，建议使用可信的本地音频文件。
+**主题系统测试**
 
-个人音乐、歌词、本地数据库及密钥应存放在仓库之外，或通过 `.gitignore` 排除。仓库只应包含原创、自生成或具有适当授权的测试素材。建议提交 `pnpm-lock.yaml` 保证依赖安装的可复现性，不提交 `node_modules/` 和 `dist/`。
+- 本地时间主题边界。
+- 清晨和午后背景渐变进度。
+- 中间颜色锚点时间。
+- 傍晚和午夜背景规则。
 
-### 8. 开发路线
+**虚拟时钟测试**
 
-| 版本 | 开发内容 |
-| --- | --- |
-| V0.1.0 | 本地播放、音乐库搜索、初版昼夜动态主题 |
-| V0.1.1 | 三色呼吸渐变、单向 10 秒动画、午后微醺主题 |
-| V0.1.2 | 白天多阶段背景渐变、保留呼吸光斑、半透明歌曲列表（当前版本） |
-| V0.2 | 固定标签库、每首歌最多五个标签、弹窗选标签、批量标记、AND/OR 筛选、动态歌单、歌曲信息与标签持久化、点击及播放行特效 |
-| V0.3 | 可拖动、始终置顶、共享播放状态的迷你播放器 |
-| V0.4 | LRC 解析、同步半透明桌面歌词、可选鼠标穿透 |
-| 未来扩展 | 音频指纹匹配、可选本地 AI 标签建议及其他模块化功能 |
+- 表盘角度与时间转换。
+- 圆心附近无效位置处理。
+- 本地时间初始化。
+- 手动调整后的虚拟时间推进。
+- 午夜跨日处理。
+- 关闭预览后恢复真实时间。
 
-V0.2 将歌曲身份与文件路径分离，计划使用本地数据仓库和内容哈希识别完全相同的文件，并支持手动关联不同编码版本。后续可通过音频指纹辅助识别相同录音。当前基于路径的歌曲 ID 尚不具备上述持久化能力。
+单元测试不能替代实际桌面端集成测试。
 
-### 9. 技术与依赖
+修改播放器或界面后，还应在 Windows 上进行实际音频播放、视觉检查及手动交互测试。
 
-[TypeScript](https://www.typescriptlang.org/) · [Electron](https://github.com/electron/electron) · [music-metadata](https://github.com/Borewit/music-metadata) · [HTMLAudioElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLAudioElement) · [Vitest](https://vitest.dev/) · [Biome](https://biomejs.dev/) · [pnpm](https://pnpm.io/)
+### 8. 隐私与安全
+
+Local Music Station 不修改、移动、删除或上传原始音频文件。
+
+项目采用以下安全机制：
+
+- Electron 上下文隔离。
+- 渲染进程沙箱。
+- 禁用渲染进程 Node 集成。
+- 受限 IPC 接口。
+- 本地资源访问白名单。
+- 内容安全策略。
+
+实验性主题时钟完全运行在应用内部，不修改操作系统设置。
+
+这些措施不等于完整安全审计，建议使用可信的本地音频文件。
+
+个人音乐、歌词、本地数据库及密钥应存放在仓库之外，或通过 `.gitignore` 排除。
+
+仓库仅应包含原创、自生成或具有适当授权的测试素材。
+
+### 9. 已知局限
+
+- 部分直接位于动态主体背景上的文字可能在特定时段出现对比度不足。
+- 侧边栏与底部播放器跨主题切换时可能略显生硬。
+- 重复点击或双击歌曲可能造成冗余的音频加载操作。
+- 元数据缺失时，中文界面中可能出现英文回退提示。
+- 当前歌曲身份仍基于文件路径。
+- 标签、手动编辑的歌曲信息和歌单尚未实现持久化。
+- 实验性主题时钟仍有进一步优化空间。
+
+### 10. 开发路线
+
+| 版本 | 名称 | 开发内容 |
+| --- | --- | --- |
+| V0.1.0 | Local Music Station | 本地播放、元数据读取、搜索及初版主题 |
+| V0.1.1 | Circadian Theme | 三色呼吸动画与午后微醺主题 |
+| V0.1.2 | Circadian Background | 多阶段动态背景、呼吸光斑与半透明列表 |
+| V0.1.3 | Theme Time Machine | 实验性虚拟主题时钟（当前版本） |
+| V0.2.0 | Smart Music Library | 歌曲身份、标签、动态歌单及持久化 |
+| V0.3.0 | Mini Player | 可拖动、始终置顶的迷你播放器 |
+| V0.4.0 | Desktop Lyrics | 同步半透明桌面歌词 |
+| 未来扩展 | Modular Extensions | 音频指纹匹配与可选本地AI辅助功能 |
+
+#### V0.2.0 — 智能音乐库
+
+下一主要开发阶段将重点关注音乐组织与本地数据持久化。
+
+计划功能：
+
+- 使用 SHA-256 建立基于文件内容的歌曲身份识别机制。
+- 将持久化歌曲身份与文件路径分离。
+- 固定预设标签库。
+- 每首歌最多添加五个标签。
+- 单曲标签编辑与批量标记。
+- AND / OR 标签组合筛选。
+- 基于规则自动生成动态歌单。
+- 标签与手动编辑元数据的本地持久化。
+- 在不修改原始音频文件的前提下编辑歌曲信息。
+- 按钮交互反馈与当前播放歌曲的动态效果。
+- 修复此前发现的播放和界面问题。
+
+内容哈希用于识别完全相同的音频文件。同一录音的不同编码版本可能需要手动关联。
+
+未来可通过音频指纹技术辅助识别相同录音。
+
+#### V0.3.0 — 迷你播放器
+
+- 紧凑型桌面播放窗口。
+- 始终置顶模式。
+- 可拖动界面。
+- 与主播放器共享播放状态。
+
+#### V0.4.0 — 桌面歌词
+
+- 本地 LRC 歌词解析。
+- 歌词实时同步。
+- 半透明桌面歌词浮层。
+- 位置及透明度调整。
+- 可选鼠标穿透功能。
+
+### 11. 技术与依赖
+
+- [TypeScript](https://www.typescriptlang.org/)
+- [Electron](https://github.com/electron/electron)
+- [music-metadata](https://github.com/Borewit/music-metadata)
+- [HTMLAudioElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLAudioElement)
+- [Vitest](https://vitest.dev/)
+- [Biome](https://biomejs.dev/)
+- [pnpm](https://pnpm.io/)
