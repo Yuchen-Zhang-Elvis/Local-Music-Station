@@ -1,8 +1,12 @@
-import { formatTime, searchTracks, type MusicAPI, type MusicLibrary, type Track } from "../shared/music.js";
+import { formatTime, type MusicAPI, type MusicLibrary, searchTracks, type Track } from "../shared/music.js";
 import { Player } from "./player.js";
 import { startTheme } from "./theme.js";
 
-declare global { interface Window { music: MusicAPI; } }
+declare global {
+	interface Window {
+		music: MusicAPI;
+	}
+}
 function element<T extends HTMLElement>(id: string): T {
 	const node = document.getElementById(id);
 	if (!node) throw new Error(`Missing element: ${id}`);
@@ -42,7 +46,9 @@ function renderLibrary(): void {
 		button.addEventListener("click", () => void player.select(track.id));
 		title.append(button);
 		for (const value of [track.artist, track.album, formatTime(track.duration)]) {
-			const cell = row.insertCell(); cell.textContent = value; cell.title = value;
+			const cell = row.insertCell();
+			cell.textContent = value;
+			cell.title = value;
 		}
 		row.addEventListener("dblclick", () => void player.select(track.id));
 		fragment.append(row);
@@ -50,8 +56,16 @@ function renderLibrary(): void {
 	rows.replaceChildren(fragment);
 	element("count").textContent = `${tracks.length} / ${library?.tracks.length ?? 0} 首`;
 	element("empty").hidden = tracks.length > 0;
-	element("empty-title").textContent = !library ? "你的音乐，从这里开始" : library.tracks.length ? "没有找到匹配的歌曲" : "文件夹中没有支持的音频";
-	element("empty-detail").textContent = !library ? "选择本地文件夹，建立你的私人音乐库。" : library.tracks.length ? "试试不同的关键词。" : "支持 MP3、FLAC、WAV、OGG、M4A 等常见格式。";
+	element("empty-title").textContent = !library
+		? "你的音乐，从这里开始"
+		: library.tracks.length
+			? "没有找到匹配的歌曲"
+			: "文件夹中没有支持的音频";
+	element("empty-detail").textContent = !library
+		? "选择本地文件夹，建立你的私人音乐库。"
+		: library.tracks.length
+			? "试试不同的关键词。"
+			: "支持 MP3、FLAC、WAV、OGG、M4A 等常见格式。";
 	updateActiveRow();
 }
 function updateActiveRow(): void {
@@ -60,7 +74,7 @@ function updateActiveRow(): void {
 		const active = row.dataset.id === current;
 		row.classList.toggle("active", active);
 		row.setAttribute("aria-selected", String(active));
-		row.cells[0].textContent = active ? player.playing ? "♪" : "•" : String(row.rowIndex).padStart(2, "0");
+		row.cells[0].textContent = active ? (player.playing ? "♪" : "•") : String(row.rowIndex).padStart(2, "0");
 	}
 	selectedId = current;
 	selectedPlaying = player.playing;
@@ -86,7 +100,8 @@ function renderPlayer(): void {
 	if (selectedId !== track?.id || selectedPlaying !== player.playing) updateActiveRow();
 }
 async function scan(action: () => Promise<MusicLibrary | null>): Promise<void> {
-	choose.disabled = true; rescan.disabled = true;
+	choose.disabled = true;
+	rescan.disabled = true;
 	element("status").textContent = "正在扫描音乐文件…";
 	try {
 		const result = await action();
@@ -102,8 +117,12 @@ async function scan(action: () => Promise<MusicLibrary | null>): Promise<void> {
 			renderLibrary();
 		}
 		element("status").textContent = library ? `已加载 ${library.tracks.length} 首歌曲` : "等待选择文件夹";
-	} catch (error) { element("status").textContent = `扫描失败：${error instanceof Error ? error.message : String(error)}`; }
-	finally { choose.disabled = false; rescan.disabled = !library; }
+	} catch (error) {
+		element("status").textContent = `扫描失败：${error instanceof Error ? error.message : String(error)}`;
+	} finally {
+		choose.disabled = false;
+		rescan.disabled = !library;
+	}
 }
 choose.addEventListener("click", () => void scan(() => window.music.chooseFolder()));
 rescan.addEventListener("click", () => void scan(() => window.music.rescan()));

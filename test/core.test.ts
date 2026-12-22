@@ -1,13 +1,20 @@
-import { describe, test, expect } from "vitest";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+import { parseRange, serveAudio } from "../src/server/services/media.js";
+import { scanLibrary } from "../src/server/services/scanner.js";
 import { formatTime, searchTracks, type Track } from "../src/shared/music.js";
 import { PlaybackQueue } from "../src/shared/playback-queue.js";
-import { scanLibrary } from "../src/server/services/scanner.js";
-import { parseRange, serveAudio } from "../src/server/services/media.js";
 
-const track = (id: string, title: string): Track => ({ id, title, artist: "Artist", album: "Album", duration: 60, relativePath: `${id}.mp3` });
+const track = (id: string, title: string): Track => ({
+	id,
+	title,
+	artist: "Artist",
+	album: "Album",
+	duration: 60,
+	relativePath: `${id}.mp3`,
+});
 const a = track("a", "First song");
 const b = track("b", "Second song");
 
@@ -73,16 +80,23 @@ describe("Music library utilities", () => {
 				return { title: "Zebra", artist: "Tester", duration: 90 };
 			};
 			const result = await scanLibrary(root, fakeRead);
-			expect(result.library.tracks.map(t => t.title)).toEqual(["a", "Zebra"]);
+			expect(result.library.tracks.map((t) => t.title)).toEqual(["a", "Zebra"]);
 			expect(result.library.warnings).toHaveLength(1);
 			expect(result.paths.size).toBe(2);
-			expect((await scanLibrary(root, fakeRead)).library.tracks.map(t => t.id)).toEqual(result.library.tracks.map(t => t.id));
-		} finally { await rm(root, { recursive: true, force: true }); }
+			expect((await scanLibrary(root, fakeRead)).library.tracks.map((t) => t.id)).toEqual(
+				result.library.tracks.map((t) => t.id),
+			);
+		} finally {
+			await rm(root, { recursive: true, force: true });
+		}
 	});
 	test("empty folder returns an empty library", async () => {
 		const root = await mkdtemp(join(tmpdir(), "music-empty-"));
-		try { expect((await scanLibrary(root, async () => ({}))).library.tracks).toEqual([]); }
-		finally { await rm(root, { recursive: true, force: true }); }
+		try {
+			expect((await scanLibrary(root, async () => ({}))).library.tracks).toEqual([]);
+		} finally {
+			await rm(root, { recursive: true, force: true });
+		}
 	});
 });
 
@@ -118,6 +132,8 @@ describe("Audio streaming", () => {
 			expect((await serveAudio(new Request(url, { headers: { Range: "bytes=20-" } }), paths)).status).toBe(416);
 			expect((await serveAudio(new Request("localmusic://track/unknown"), paths)).status).toBe(404);
 			expect((await serveAudio(new Request("localmusic://other/approved"), paths)).status).toBe(404);
-		} finally { await rm(root, { recursive: true, force: true }); }
+		} finally {
+			await rm(root, { recursive: true, force: true });
+		}
 	});
 });

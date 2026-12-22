@@ -4,9 +4,15 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import type { MusicLibrary, Track } from "../../shared/music.js";
 
 export const audioTypes: Readonly<Record<string, string>> = {
-	".mp3": "audio/mpeg", ".wav": "audio/wav", ".flac": "audio/flac",
-	".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg",
-	".m4a": "audio/mp4", ".aac": "audio/aac", ".webm": "audio/webm",
+	".mp3": "audio/mpeg",
+	".wav": "audio/wav",
+	".flac": "audio/flac",
+	".ogg": "audio/ogg",
+	".oga": "audio/ogg",
+	".opus": "audio/ogg",
+	".m4a": "audio/mp4",
+	".aac": "audio/aac",
+	".webm": "audio/webm",
 };
 
 export interface AudioMetadata {
@@ -16,7 +22,10 @@ export interface AudioMetadata {
 	duration?: number;
 }
 export type MetadataReader = (path: string) => Promise<AudioMetadata>;
-export interface ScanResult { library: MusicLibrary; paths: Map<string, string>; }
+export interface ScanResult {
+	library: MusicLibrary;
+	paths: Map<string, string>;
+}
 
 /** Recursively collects supported audio files, without following symbolic links. */
 async function collectFiles(root: string, warnings: string[]): Promise<string[]> {
@@ -52,20 +61,30 @@ export async function scanLibrary(folder: string, readMetadata: MetadataReader):
 			const path = files[cursor++];
 			const relativePath = relative(root, path);
 			let tags: AudioMetadata = {};
-			try { tags = await readMetadata(path); }
-			catch { warnings.push(`Could not read metadata: ${relativePath}`); }
+			try {
+				tags = await readMetadata(path);
+			} catch {
+				warnings.push(`Could not read metadata: ${relativePath}`);
+			}
 			const id = createHash("sha256").update(path).digest("hex");
 			paths.set(id, path);
 			tracks.push({
-				id, relativePath,
+				id,
+				relativePath,
 				title: tags.title?.trim() || basename(path, extname(path)),
 				artist: tags.artist?.trim() || "Unknown artist",
 				album: tags.album?.trim() || "Unknown album",
-				duration: typeof tags.duration === "number" && Number.isFinite(tags.duration) && tags.duration >= 0 ? tags.duration : null,
+				duration:
+					typeof tags.duration === "number" && Number.isFinite(tags.duration) && tags.duration >= 0
+						? tags.duration
+						: null,
 			});
 		}
 	};
 	await Promise.all(Array.from({ length: Math.min(6, files.length) }, worker));
-	tracks.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }) || a.relativePath.localeCompare(b.relativePath));
+	tracks.sort(
+		(a, b) =>
+			a.title.localeCompare(b.title, undefined, { numeric: true }) || a.relativePath.localeCompare(b.relativePath),
+	);
 	return { library: { folder: root, tracks, warnings: warnings.sort() }, paths };
 }

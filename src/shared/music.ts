@@ -31,8 +31,8 @@ export function formatTime(seconds: number | null): string {
 /** Returns matching tracks without changing the original library or its order. */
 export function searchTracks(tracks: readonly Track[], query: string): Track[] {
 	const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-	return tracks.filter(track => {
+	return tracks.filter((track) => {
 		const text = [track.title, track.artist, track.album, track.relativePath].join(" ").toLowerCase();
-		return words.every(word => text.includes(word));
+		return words.every((word) => text.includes(word));
 	});
 }

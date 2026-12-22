@@ -5,9 +5,15 @@ export class PlaybackQueue {
 	private tracks: Track[] = [];
 	private index = -1;
 
-	public get current(): Track | undefined { return this.tracks[this.index]; }
-	public get size(): number { return this.tracks.length; }
-	public get position(): number { return this.index; }
+	public get current(): Track | undefined {
+		return this.tracks[this.index];
+	}
+	public get size(): number {
+		return this.tracks.length;
+	}
+	public get position(): number {
+		return this.index;
+	}
 
 	/** Replaces the queue and resets the selection. */
 	public replace(tracks: readonly Track[]): void {
@@ -17,7 +23,7 @@ export class PlaybackQueue {
 
 	/** Selects a track by ID, leaving the selection unchanged if it is absent. */
 	public select(id: string): Track | undefined {
-		const index = this.tracks.findIndex(track => track.id === id);
+		const index = this.tracks.findIndex((track) => track.id === id);
 		if (index === -1) return undefined;
 		this.index = index;
 		return this.current;
