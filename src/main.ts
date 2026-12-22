@@ -61,6 +61,7 @@ void app.whenReady().then(() => {
 		"/dist/renderer/index.js",
 		"/dist/renderer/player.js",
 		"/dist/renderer/theme.js",
+		"/dist/renderer/theme-clock.js",
 		"/dist/shared/music.js",
 		"/dist/shared/playback-queue.js",
 	]);

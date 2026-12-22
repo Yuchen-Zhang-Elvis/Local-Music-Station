@@ -1,3 +1,5 @@
+import { bindThemeClock } from "./theme-clock.js";
+
 export type Theme = "morning" | "afternoon" | "sunset" | "night";
 
 /**
@@ -42,11 +44,10 @@ export function getBackgroundProgress(time: Date): number | null {
 
 /**
  * Keeps the document theme and background in sync
- * with the local clock.
+ * with either local time or the experimental theme clock.
  */
 export function startTheme(): void {
-	function update(): void {
-		const now = new Date();
+	function applyTheme(now: Date): void {
 		const root = document.documentElement;
 		const theme = getTheme(now);
 		const progress = getBackgroundProgress(now);
@@ -62,7 +63,10 @@ export function startTheme(): void {
 		}
 	}
 
+	const update = bindThemeClock(applyTheme);
+
 	update();
+
 	window.setInterval(update, 15000);
 	window.addEventListener("focus", update);
 }

@@ -772,3 +772,137 @@ input[type=range] {
     white-space:nowrap;
     flex:none;
 }
+
+
+/* Experimental theme clock. */
+.theme-clock {
+    position: relative;
+    width: 100%;
+}
+
+#theme-clock-toggle {
+    display: grid;
+    place-items: center;
+}
+
+/* Anchored popup inside the sidebar. */
+.theme-clock-popup {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: 20;
+
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 0 8px 28px #00000030;
+
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+
+    transform-origin: bottom left;
+    animation: clock-appear 180ms ease-out;
+}
+
+@keyframes clock-appear {
+    from {
+        opacity: 0;
+        transform: translateY(5px) scale(0.94);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.theme-clock-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+#theme-clock-close {
+    background: transparent;
+    color: var(--muted);
+    font-size: 18px;
+    padding: 0 4px;
+}
+
+#theme-clock-close:hover {
+    color: var(--text);
+}
+
+#theme-clock-dial {
+    display: block;
+    width: 100%;
+    max-width: 140px;
+    aspect-ratio: 1;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+}
+
+#theme-clock-dial:active {
+    cursor: grabbing;
+}
+
+#theme-clock-dial:focus-visible {
+    outline: 2px solid #3b82f6;
+    border-radius: 50%;
+}
+
+.clock-face {
+    fill: var(--bg);
+    stroke: var(--line);
+    stroke-width: 1;
+}
+
+.clock-ticks {
+    stroke: var(--muted);
+    stroke-width: 1;
+}
+
+.clock-numbers {
+    fill: var(--muted);
+    font-size: 9px;
+    text-anchor: middle;
+    font-variant-numeric: tabular-nums;
+}
+
+#theme-clock-hand {
+    stroke: #3b82f6;
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+.clock-center {
+    fill: #3b82f6;
+}
+
+#theme-clock-time {
+    font-size: 21px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.theme-clock-popup small {
+    color: var(--muted);
+    font-size: 9px;
+    text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-clock-popup {
+        animation: none;
+    }
+}
+
