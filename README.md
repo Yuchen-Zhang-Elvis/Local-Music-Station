@@ -1,4 +1,4 @@
-# Local Music · V0.1
+# Local Music · V0.1.2
 
 **A local-first desktop music player for Windows.**
 
@@ -14,19 +14,34 @@ Built with TypeScript and Electron, Local Music brings locally stored audio into
 - **Metadata:** Read track titles, artists, albums and durations. Missing or unreadable metadata falls back to available file information.
 - **Instant search:** Search titles, artists, albums and relative file paths using case-insensitive keywords. Multiple space-separated keywords must all match.
 - **Playback:** Play, pause, seek, change volume, skip tracks and repeat a single track.
-- **Circadian themes:** Automatically select a color palette using the computer's local time, with slow breathing color transitions.
+- **Circadian themes:** Four local-time palettes with continuous three-color breathing, a time-dependent daytime background, and a translucent song list.
 - **Local-first operation:** No account, cloud service, online music search or telemetry. Original audio files are not modified.
 
 ### 2. Circadian themes
 
 | Local time | Theme | Palette |
 | --- | --- | --- |
-| 06:00–12:00 | Morning | Dark background, mint green |
-| 12:00–17:00 | Afternoon | Light background, Rose red |
+| 06:00–12:00 | Mint Awakening | Dark to mint green to warm white; mint and cyan accents |
+| 12:00–17:00 | Rosy Afternoon | Warm white to cream yellow to caramel brown to dark; rose-red accents |
 | 17:00–21:00 | Sunset | Dark background, sunset orange |
 | 21:00–06:00 | Midnight | Dark background, alternating gold and purple |
 
-The starting time is inclusive and the ending time is exclusive. Theme selection uses the local system clock and is refreshed every 15 seconds and when the window regains focus. CSS animates the accent color over 14 seconds in each direction (28 seconds per full cycle). Derived interface colors follow the accent, while text colors remain stable within each theme. The animation respects the system's reduced-motion preference.
+The starting time is inclusive and the ending time is exclusive. The theme and daytime background progress are refreshed every 15 seconds and when the window regains focus. CSS interpolates between three accent colors at a linear rate over 10 seconds in each direction (20 seconds per full cycle), without an intentional pause at the endpoints. The accent animation respects the system's reduced-motion preference.
+
+The main background follows these local-time color anchors:
+
+| Time | Background | Hex |
+| --- | --- | --- |
+| 06:00 | Morning dark | `#11151c` |
+| 09:00 | Mint green | `#73b69f` |
+| 12:00 | Warm white | `#faf3eb` |
+| 13:40 | Cream yellow | `#e7cb89` |
+| 15:20 | Caramel brown | `#9c6745` |
+| 17:00 | Sunset dark | `#171311` |
+
+TypeScript computes the daytime transition progress; CSS uses `color-mix()` to interpolate between the anchors and `radial-gradient()` to retain the breathing glow near the upper-right corner. The glow blends the current background with the animated accent. Sunset and midnight retain their original background behavior. The song list uses a 60% opaque background with fully opaque text and theme-specific readability adjustments. The sidebar, playback controls and other non-background theme colors retain their existing palettes.
+
+**Known limitation:** Text directly over the main background, particularly the library heading and status, may lose contrast near the daytime transition endpoints. Color contrast and transitions still require visual verification in the desktop application.
 
 ### 3. Getting started
 
@@ -107,13 +122,13 @@ src/
   renderer/
     index.ts              DOM rendering and event binding
     player.ts             Audio playback controller
-    theme.ts              Local-time theme selection and updates
+    theme.ts              Local-time theme selection and background progress
 public/
   index.html              Interface structure
-  style.css               Layout, palettes and color animations
+  style.css               Layout, palettes, background mixing and color animations
 test/
   core.test.ts            Core behavior tests
-  theme.test.ts           Theme selection and update tests
+  theme.test.ts           Theme selection and background progress tests
   tsconfig.json           Test-only TypeScript configuration
 implementation-plans/    Development plans
 demo-music/               Generated test audio
@@ -135,7 +150,7 @@ Business logic is separated from interface and system operations. Typed interfac
 | `pnpm format:fix` | Apply formatting |
 | `pnpm start` | Build and launch the desktop application |
 
-Core tests cover queue behavior, search, file discovery, metadata fallback and media streaming. Theme tests cover time boundaries, initialization, timed updates and window focus updates using fake timers and test doubles.
+Core tests cover queue behavior, search, file discovery, metadata fallback and media streaming. Theme tests cover local-time theme boundaries and daytime background progress, including intermediate color anchor times and the absence of daytime transitions during sunset and midnight.
 
 Unit tests do not replace desktop integration testing. When changing the player or UI, also verify real local audio playback, seeking, repeat behavior, folder switching, all four theme palettes and color contrast on Windows.
 
@@ -149,7 +164,9 @@ Keep personal music, lyrics, local databases and secrets outside the repository 
 
 | Version | Planned development |
 | --- | --- |
-| V0.1 | Local playback, library search and circadian themes |
+| V0.1.0 | Local playback, library search and initial circadian themes |
+| V0.1.1 | Three-color breathing transitions, 10-second directional animation and Rosy Afternoon |
+| V0.1.2 | Multi-stage daytime backgrounds, retained breathing glow and translucent song list (current) |
 | V0.2 | Fixed tag catalog, up to five tags per track, tag-selection dialog, batch tagging, AND/OR filtering, dynamic playlists, persistent metadata and tags, click and active-track effects |
 | V0.3 | Draggable, always-on-top mini player with shared playback state |
 | V0.4 | LRC parsing, synchronized translucent desktop lyrics and optional mouse-through behavior |
@@ -175,19 +192,34 @@ For V0.2, persistent song identity will be separated from filesystem paths. The 
 - **元数据读取：** 获取歌曲名称、歌手、专辑及时长；信息缺失或解析失败时使用可用的文件信息作为回退。
 - **实时搜索：** 支持歌名、歌手、专辑及相对路径搜索，不区分英文大小写；空格分隔的多个关键词必须全部匹配。
 - **音乐播放：** 播放、暂停、进度跳转、音量调节、上一首、下一首及单曲循环。
-- **昼夜动态主题：** 根据电脑本地时间自动选择主题，并以缓慢的呼吸式渐变调整界面色彩。
+- **昼夜动态主题：** 根据本地时间自动选择四套主题，支持三色连续呼吸、白天背景渐变和半透明歌曲列表。
 - **本地优先：** 无账号、云服务、联网歌曲搜索或遥测，不修改原始音频文件。
 
 ### 2. 昼夜动态主题
 
 | 本地时间 | 主题 | 配色 |
 | --- | --- | --- |
-| 06:00–12:00 | 清晨薄荷 | 黑底青绿色 |
-| 12:00–17:00 | 慵懒午后 | 白底玫瑰红色 |
+| 06:00–12:00 | 薄荷苏醒 | 黑色至薄荷绿再至暖奶白，青绿色点缀 |
+| 12:00–17:00 | 午后微醺 | 暖奶白至奶油黄、焦糖棕再至深色，玫瑰红色点缀 |
 | 17:00–21:00 | 日落余晖 | 黑底落日橙色 |
 | 21:00–06:00 | 午夜流光 | 黑底金色与紫色交替渐变 |
 
-时间区间包含起始时间，不包含结束时间。程序读取本地系统时钟，每隔 15 秒检查主题，并在窗口重新获得焦点时立即更新。CSS 控制主题色的双向渐变，单向 14 秒，完整呼吸周期为 28 秒。相关界面颜色随主题色变化，同一主题内文字颜色保持稳定。动画遵循系统的减少动态效果设置。
+时间区间包含起始时间，不包含结束时间。程序读取本地系统时钟，每隔 15 秒以及窗口重新获得焦点时更新主题和白天背景渐变进度。CSS 控制三种主题色之间的匀速双向渐变，单向 10 秒，完整往返周期为 20 秒，端点不设置停留时间。主题色动画遵循系统的减少动态效果设置。
+
+主体背景按照以下本地时间颜色锚点变化：
+
+| 时间 | 背景色 | 色号 |
+| --- | --- | --- |
+| 06:00 | 清晨黑 | `#11151c` |
+| 09:00 | 薄荷绿 | `#73b69f` |
+| 12:00 | 暖奶白 | `#faf3eb` |
+| 13:40 | 奶油黄 | `#e7cb89` |
+| 15:20 | 焦糖棕 | `#9c6745` |
+| 17:00 | 傍晚黑 | `#171311` |
+
+TypeScript 负责计算白天背景渐变进度，CSS 通过 `color-mix()` 在相邻颜色锚点之间插值，并通过 `radial-gradient()` 保留右上角的呼吸光斑。光斑颜色由当前主背景和实时主题色混合生成。傍晚和午夜保留原有背景机制。歌曲列表背景采用 60% 不透明度，文字保持完全不透明，并针对不同时段调整列表内部文字可读性。侧边栏、播放控件及其他非背景组件保留原有主题配色。
+
+**已知局限：** 直接位于主体背景上的文字（尤其是音乐库标题和状态文字）在接近白天渐变端点时可能出现对比度不足。颜色对比度和切换效果仍需在实际桌面应用中进行视觉验收。
 
 ### 3. 安装与启动
 
@@ -268,13 +300,13 @@ src/
   renderer/
     index.ts              DOM 渲染及事件绑定
     player.ts             音频播放控制器
-    theme.ts              本地时间判断与主题更新
+    theme.ts              本地时间判断、主题更新与背景进度计算
 public/
   index.html              页面结构
-  style.css               布局、配色及颜色动画
+  style.css               布局、配色、背景混色及颜色动画
 test/
   core.test.ts            核心功能测试
-  theme.test.ts           主题选择及自动更新测试
+  theme.test.ts           主题选择及背景渐变进度测试
   tsconfig.json           测试专用 TypeScript 配置
 implementation-plans/    开发计划
 demo-music/               自生成测试音频
@@ -296,7 +328,7 @@ demo-music/               自生成测试音频
 | `pnpm format:fix` | 自动格式化代码 |
 | `pnpm start` | 编译并启动桌面应用 |
 
-核心测试覆盖播放队列、搜索、文件扫描、元数据回退和音频流等行为。主题测试通过虚拟计时器和测试替身验证时间边界、初始化、定时切换及窗口焦点更新。
+核心测试覆盖播放队列、搜索、文件扫描、元数据回退和音频流等行为。主题测试验证本地时间边界及白天背景渐变进度，包括中间颜色锚点时间，以及傍晚和午夜不执行白天渐变的规则。
 
 单元测试不能替代桌面端集成测试。修改播放器或界面后，还应在 Windows 上检查真实音频播放、进度跳转、循环模式、文件夹切换、四套主题及文字对比度。
 
@@ -310,7 +342,9 @@ Local Music 不修改、移动、删除或上传原始音频。项目启用上�
 
 | 版本 | 开发内容 |
 | --- | --- |
-| V0.1 | 本地播放、音乐库搜索、昼夜动态主题 |
+| V0.1.0 | 本地播放、音乐库搜索、初版昼夜动态主题 |
+| V0.1.1 | 三色呼吸渐变、单向 10 秒动画、午后微醺主题 |
+| V0.1.2 | 白天多阶段背景渐变、保留呼吸光斑、半透明歌曲列表（当前版本） |
 | V0.2 | 固定标签库、每首歌最多五个标签、弹窗选标签、批量标记、AND/OR 筛选、动态歌单、歌曲信息与标签持久化、点击及播放行特效 |
 | V0.3 | 可拖动、始终置顶、共享播放状态的迷你播放器 |
 | V0.4 | LRC 解析、同步半透明桌面歌词、可选鼠标穿透 |

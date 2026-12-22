@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { getTheme } from "../src/renderer/theme.js";
+import { getBackgroundProgress, getTheme } from "../src/renderer/theme.js";
 
 /**
  * Creates a date with the specified local time.
@@ -36,5 +36,40 @@ describe("Theme selection", () => {
 		expect(getTheme(time(23, 59))).toBe("night");
 		expect(getTheme(time(0))).toBe("night");
 		expect(getTheme(time(5, 59))).toBe("night");
+	});
+});
+
+describe("Daytime background transition", () => {
+	test("starts the morning transition at 06:00", () => {
+		expect(getBackgroundProgress(time(6))).toBe(0);
+	});
+
+	test("gradually progresses throughout the morning", () => {
+		expect(getBackgroundProgress(time(7, 30))).toBe(25);
+		expect(getBackgroundProgress(time(9))).toBe(50);
+		expect(getBackgroundProgress(time(10, 30))).toBe(75);
+		expect(getBackgroundProgress(time(11, 59))).toBeCloseTo(99.72, 2);
+	});
+
+	test("starts the afternoon transition at noon", () => {
+		expect(getBackgroundProgress(time(12))).toBe(0);
+	});
+
+	test("gradually progresses throughout the afternoon", () => {
+		expect(getBackgroundProgress(time(13, 40))).toBeCloseTo(33.33, 2);
+		expect(getBackgroundProgress(time(14, 30))).toBe(50);
+		expect(getBackgroundProgress(time(15, 20))).toBeCloseTo(66.67, 2);
+		expect(getBackgroundProgress(time(16, 59))).toBeCloseTo(99.67, 2);
+	});
+
+	test("does not apply the daytime transition during sunset", () => {
+		expect(getBackgroundProgress(time(17))).toBeNull();
+		expect(getBackgroundProgress(time(19))).toBeNull();
+	});
+
+	test("does not apply the daytime transition at night", () => {
+		expect(getBackgroundProgress(time(21))).toBeNull();
+		expect(getBackgroundProgress(time(0))).toBeNull();
+		expect(getBackgroundProgress(time(5, 59))).toBeNull();
 	});
 });

@@ -9,7 +9,18 @@
 :root {
     color-scheme: dark;
 
-    --base: #11151c;
+    /* Circadian background color anchors. */
+    --morning-base: #11151c;
+    --morning-mid: #73b69f;
+
+    --noon-base: #faf3eb;
+    --afternoon-warm: #e7cb89;
+    --afternoon-late: #9c6745;
+
+    --sunset-base: #171311;
+
+    --base: var(--morning-base);
+    /*background color info*/
     --surface: #171d26;
     --line-base: #293240;
 
@@ -39,6 +50,9 @@
     --row-hover: color-mix(in srgb, var(--panel), var(--accent) 8%);
 
     --glow: color-mix(in srgb, var(--bg), var(--accent) 10%);
+    /* Independent main background and breathing glow. */
+    --main-bg: var(--bg);
+    --main-glow: var(--glow);
     --accent-hover: color-mix(in srgb, var(--accent), var(--text) 12%);
 
     --cover-from: color-mix(in srgb, var(--panel), var(--accent) 40%);
@@ -56,7 +70,7 @@
 :root[data-theme="afternoon"] {
     color-scheme: light;
 
-    --base: #faf3eb;
+    --base: var(--noon-base);
     --surface: #fffaf6;
     --line-base: #e5d9d2;
 
@@ -74,7 +88,7 @@
 
 /* 17:00–21:00: Sunset glow. */
 :root[data-theme="sunset"] {
-    --base: #171311;
+    --base: var(--sunset-base);
     --surface: #241c19;
     --line-base: #3c3029;
 
@@ -101,6 +115,78 @@
     --accent-middle: #e794b8;
     --accent-end: #a58bff;
 }
+
+
+/* Morning: dark background, mint green, then warm white. */
+:root[data-theme="morning"] {
+    --morning-rise: clamp(
+        0%,
+        calc(var(--daylight-progress, 0%) * 2),
+        100%
+    );
+
+    --morning-fade: clamp(
+        0%,
+        calc(var(--daylight-progress, 0%) * 2 - 100%),
+        100%
+    );
+
+    --main-bg: color-mix(
+        in srgb,
+        color-mix(
+            in srgb,
+            var(--morning-base),
+            var(--morning-mid) var(--morning-rise)
+        ),
+        var(--noon-base) var(--morning-fade)
+    );
+}
+
+/* Afternoon: warm white, sunlight, caramel, then dusk. */
+:root[data-theme="afternoon"] {
+    --afternoon-rise: clamp(
+        0%,
+        calc(var(--daylight-progress, 0%) * 3),
+        100%
+    );
+
+    --afternoon-warmth: clamp(
+        0%,
+        calc(var(--daylight-progress, 0%) * 3 - 100%),
+        100%
+    );
+
+    --afternoon-fade: clamp(
+        0%,
+        calc(var(--daylight-progress, 0%) * 3 - 200%),
+        100%
+    );
+
+    --main-bg: color-mix(
+        in srgb,
+        color-mix(
+            in srgb,
+            color-mix(
+                in srgb,
+                var(--noon-base),
+                var(--afternoon-warm) var(--afternoon-rise)
+            ),
+            var(--afternoon-late) var(--afternoon-warmth)
+        ),
+        var(--sunset-base) var(--afternoon-fade)
+    );
+}
+
+/* Preserves the breathing glow over the changing background. */
+:root[data-theme="morning"],
+:root[data-theme="afternoon"] {
+    --main-glow: color-mix(
+        in srgb,
+        var(--main-bg),
+        var(--accent) 11.8%
+    );
+}
+
 
 /* Slowly interpolates between the theme colors. */
 /* Continuously interpolates between three theme colors. */
@@ -288,7 +374,12 @@ main {
     flex-direction:column;
     min-height:0;
     min-width:0;
-    background:radial-gradient(ellipse at 90% 0,var(--glow) 0%,var(--bg) 55%);
+
+    background: radial-gradient(
+        ellipse at 90% 0,
+        var(--main-glow) 0%,
+        var(--main-bg) 55%
+    );
 }
 
 header {
@@ -348,13 +439,46 @@ h1 {
 
 .library {
     border:1px solid var(--line);
-    background:var(--panel);
+
+    background: color-mix(
+        in srgb,
+        var(--panel) 60%,
+        transparent
+    );
+
+    --library-accent-text: var(--accent);
+
     border-radius:12px;
     display:flex;
     flex-direction:column;
     min-height:0;
     flex:1;
     overflow:hidden;
+}
+
+/* Maintains readability over the changing morning background. */
+:root[data-theme="morning"] .library {
+    --muted: #e9f0f4;
+
+    background: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--panel) 50%, black) 60%,
+        transparent
+    );
+}
+
+/* Maintains readability as the afternoon background darkens. */
+:root[data-theme="afternoon"] .library {
+    --text: #302226;
+    --muted: #302226;
+
+    --library-accent-text: color-mix(
+        in srgb,
+        var(--accent),
+        black 35%
+    );
+
+    color: var(--text);
 }
 
 .library-head {
@@ -423,11 +547,11 @@ td {
 
 tr.active {
     background:var(--selected);
-    color:var(--accent);
+    color:var(--library-accent-text);
 }
 
 tr.active td:first-child {
-    color:var(--accent);
+    color:var(--library-accent-text);
 }
 
 tbody tr:hover {
@@ -447,7 +571,7 @@ tbody tr:hover {
 }
 
 .track-button:hover {
-    color:var(--accent);
+    color:var(--library-accent-text);
 }
 
 .empty {
