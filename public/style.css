@@ -17,8 +17,9 @@
     --muted: #97a5b7;
     --on-accent: #10221d;
 
-    --accent-start: #65cfae;
-    --accent-end: #a1f1d8;
+    --accent-start: #39ca88;
+    --accent-middle: #54d6b4;
+    --accent-end: #64e1e0;
     --accent: var(--accent-start);
 
     --warning: #e6c68d;
@@ -48,23 +49,24 @@
     background: var(--bg);
     color: var(--text);
 
-    animation: theme-breath 14s ease-in-out infinite alternate;
+    animation: theme-breath 10s linear infinite alternate;
 }
 
-/* 12:00–17:00: Lazy afternoon. */
+/* 12:00–17:00: Rosy Afternoon. */
 :root[data-theme="afternoon"] {
     color-scheme: light;
 
-    --base: #f8fafc;
-    --surface: #ffffff;
-    --line-base: #dce4eb;
+    --base: #faf3eb;
+    --surface: #fffaf6;
+    --line-base: #e5d9d2;
 
-    --text: #21364a;
-    --muted: #54677a;
+    --text: #49383b;
+    --muted: #806c6e;
     --on-accent: #ffffff;
 
-    --accent-start: #365d86;
-    --accent-end: #477398;
+    --accent-start: #94466f;
+    --accent-middle: #ad505c;
+    --accent-end: #a85c40;
 
     --warning: #946018;
     --error: #b43d35;
@@ -80,8 +82,9 @@
     --muted: #b9a69a;
     --on-accent: #25150d;
 
-    --accent-start: #e58b50;
-    --accent-end: #ffc18a;
+    --accent-start: #ffbd50;
+    --accent-middle: #fa9250;
+    --accent-end: #f46b4e;
 }
 
 /* 21:00–06:00: Midnight gold and purple. */
@@ -94,17 +97,23 @@
     --muted: #a5a1b3;
     --on-accent: #17131c;
 
-    --accent-start: #dfba78;
-    --accent-end: #b39aff;
+    --accent-start: #efc16b;
+    --accent-middle: #e794b8;
+    --accent-end: #a58bff;
 }
 
 /* Slowly interpolates between the theme colors. */
+/* Continuously interpolates between three theme colors. */
 @keyframes theme-breath {
-    from {
+    0% {
         --accent: var(--accent-start);
     }
 
-    to {
+    50% {
+        --accent: var(--accent-middle);
+    }
+
+    100% {
         --accent: var(--accent-end);
     }
 }

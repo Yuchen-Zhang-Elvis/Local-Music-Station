@@ -22,7 +22,7 @@ Built with TypeScript and Electron, Local Music brings locally stored audio into
 | Local time | Theme | Palette |
 | --- | --- | --- |
 | 06:00–12:00 | Morning | Dark background, mint green |
-| 12:00–17:00 | Afternoon | Light background, soft blue |
+| 12:00–17:00 | Afternoon | Light background, Rose red |
 | 17:00–21:00 | Sunset | Dark background, sunset orange |
 | 21:00–06:00 | Midnight | Dark background, alternating gold and purple |
 
@@ -183,7 +183,7 @@ For V0.2, persistent song identity will be separated from filesystem paths. The 
 | 本地时间 | 主题 | 配色 |
 | --- | --- | --- |
 | 06:00–12:00 | 清晨薄荷 | 黑底青绿色 |
-| 12:00–17:00 | 慵懒午后 | 白底柔和蓝色 |
+| 12:00–17:00 | 慵懒午后 | 白底玫瑰红色 |
 | 17:00–21:00 | 日落余晖 | 黑底落日橙色 |
 | 21:00–06:00 | 午夜流光 | 黑底金色与紫色交替渐变 |
 
