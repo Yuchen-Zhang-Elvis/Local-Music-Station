@@ -906,3 +906,88 @@ input[type=range] {
     }
 }
 
+
+/* Smart Music Library: local tags, selection, and rule-based playlists. */
+.library-tools {
+    padding: 9px 14px 5px;
+    display: grid;
+    gap: 7px;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--panel) 55%, transparent);
+    font-size: 11px;
+}
+.tool-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.playlist-picker { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.playlist-picker select { max-width: 155px; min-width: 75px; }
+.tool-button {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 11px;
+    transition: transform 120ms ease, background-color 120ms ease;
+}
+.tool-button:hover:not(:disabled) { background: var(--selected); }
+.tool-button:active:not(:disabled), .primary:active:not(:disabled), .secondary:active:not(:disabled), .play:active:not(:disabled) { transform: scale(.96); }
+.filter-summary, #selection-count { color: var(--muted); overflow-wrap: anywhere; }
+.selection-tools label { display: flex; align-items: center; gap: 4px; }
+#library-message, #dialog-error { margin: 0; font-size: 11px; overflow-wrap: anywhere; }
+#library-message:empty, #dialog-error:empty { display: none; }
+#dialog-error { color: var(--error); }
+.library input[type=checkbox], #library-dialog input[type=checkbox] { accent-color: var(--accent); cursor: pointer; }
+.library th:first-child, .library td:first-child { width: 69px; }
+.number { white-space: nowrap; }
+.track-select { margin: 0 5px 0 0; vertical-align: middle; }
+.track-number { display: inline-block; min-width: 16px; }
+.track-tags { display: flex; flex-wrap: wrap; gap: 3px; padding-top: 4px; white-space: normal; }
+.track-tags span { border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--text); font-size: 10px; padding: 1px 4px; }
+tr.active { box-shadow: inset 3px 0 var(--accent); }
+tr.playing .track-number { animation: playing-mark 1.4s ease-in-out infinite alternate; }
+@keyframes playing-mark { from { transform: scale(.88); } to { transform: scale(1.12); } }
+#library-dialog {
+    width: min(490px, calc(100vw - 36px)); max-height: calc(100vh - 36px);
+    overflow: auto; padding: 18px; border: 1px solid var(--line); border-radius: 13px;
+    background: var(--panel); color: var(--text); box-shadow: 0 12px 40px #00000040;
+}
+#library-dialog::backdrop { background: #00000065; }
+#library-form, #dialog-content { display: grid; gap: 12px; }
+#library-dialog p { margin: 0; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.library-dialog-head, .dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.library-dialog-head h2 { font-size: 17px; margin: 0; }
+.dialog-actions { justify-content: flex-end; }
+.dialog-actions button { min-width: 68px; }
+.dialog-field { display: grid; gap: 5px; font-size: 12px; }
+.dialog-field input, .dialog-field select, .playlist-picker select {
+    border: 1px solid var(--line); border-radius: 6px; background: var(--search-bg); color: var(--text); padding: 6px;
+    font: inherit; min-width: 0;
+}
+.tag-picker { display: grid; gap: 7px; }
+.tag-picker fieldset { border: 1px solid var(--line); border-radius: 7px; margin: 0; padding: 7px; display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-picker legend { color: var(--muted); font-size: 11px; padding: 0 5px; }
+.tag-choice { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; font-size: 12px; }
+.tag-choice:has(input:checked) { background: var(--selected); }
+.tag-choice input { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+    .tool-button { transition: none; }
+    tr.playing .track-number { animation: none; }
+    .tool-button:active, .primary:active, .secondary:active, .play:active { transform: none; }
+}
+
+/* Long playlist names should not force the header outside its grid column. */
+header > div { min-width: 0; }
+#library-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Keep both the clock and the music list accessible in short windows. */
+@media (max-height: 650px) {
+    .sidebar { padding-top: 16px; padding-bottom: 14px; }
+    .brand { margin-bottom: 12px; }
+    .folder-block { margin-top: 14px; gap: 7px; }
+    #folder { max-height: 38px; }
+    .sidebar .primary, .sidebar .secondary { padding-block: 8px; }
+    .side-footer small { margin-top: 4px; }
+    main { padding-top: 16px; padding-bottom: 10px; }
+    header { margin-bottom: 12px; }
+    .library-head { padding-block: 9px; }
+    .library-tools { gap: 4px; padding-block: 5px; }
+}

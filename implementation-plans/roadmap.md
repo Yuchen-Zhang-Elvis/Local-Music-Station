@@ -1,13 +1,19 @@
 # Local Music development plan
 
-## V0.1 — Local playback
-- Select and scan folders recursively; read metadata; list and search tracks.
-- Play/pause, previous/next, seek, loop-one, volume.
-- Verify core behavior and Windows Electron integration.
+## V0.1 — Local playback and circadian themes
+- Local folder scanning, metadata, search and playback controls.
+- Four themes, continuous accent animation and time-dependent daytime backgrounds.
+- V0.1.3 experimental theme clock.
 
-## V0.2 — Tags and dynamic playlists
-- Custom tags, batch edits, AND/OR filters, saved query playlists and persistence.
-- Define storage boundary and stable track identity before editing the UI.
+## V0.2.0 — Smart Music Library
+- Separate path-based playback IDs from streamed SHA-256 content identity.
+- Fixed tag catalog (maximum five per song), individual and batch edits.
+- AND/OR filtering and saved query rules, evaluated against the current scanned folder.
+- Versioned local JSON storage, metadata overrides and explicit content association.
+- Preserve playback state while editing metadata; add click feedback and active-track effects.
+- Prevent duplicate title double-click loading; verify Windows Electron integration before publishing.
+
+Future smart-library refinements: hash caching, association undo, optional audio fingerprints, improved color contrast and smooth cross-theme transitions.
 
 ## V0.3 — Mini player
 - Frameless, draggable, always-on-top window and shared playback state.

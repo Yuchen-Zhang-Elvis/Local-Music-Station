@@ -4,4 +4,6 @@ import { contextBridge, ipcRenderer } from "electron";
 contextBridge.exposeInMainWorld("music", {
 	chooseFolder: () => ipcRenderer.invoke("music:choose"),
 	rescan: () => ipcRenderer.invoke("music:rescan"),
+	listPlaylists: () => ipcRenderer.invoke("music:playlists"),
+	updateLibrary: (action: unknown) => ipcRenderer.invoke("music:update", action),
 });

@@ -1,4 +1,6 @@
-import { formatTime, type MusicAPI, type MusicLibrary, searchTracks, type Track } from "../shared/music.js";
+import { filterTracks, type LibraryAction } from "../shared/library.js";
+import { formatTime, type MusicAPI, type MusicLibrary, type Track } from "../shared/music.js";
+import { LibraryTools } from "./library-tools.js";
 import { Player } from "./player.js";
 import { startTheme } from "./theme.js";
 
@@ -27,30 +29,107 @@ let library: MusicLibrary | null = null;
 let selectedId: string | undefined;
 let selectedPlaying = false;
 const player = new Player(audio, renderPlayer);
+let queueIds: string[] = [];
+let busy = false;
+const tools = new LibraryTools({ changed: renderLibrary, mutate, playView, search });
+
+function visibleTracks(): Track[] {
+	return filterTracks(library?.tracks ?? [], tools.rule);
+}
+
+function replaceQueue(tracks: readonly Track[]): void {
+	queueIds = tracks.map((track) => track.id);
+	player.replace(tracks);
+}
+
+function playTrack(id: string): void {
+	const scope = tools.playlistId ? visibleTracks() : (library?.tracks ?? []);
+	if (scope.length !== queueIds.length || scope.some((track, i) => track.id !== queueIds[i])) {
+		replaceQueue(scope);
+	}
+	void player.select(id);
+}
+
+function playView(): void {
+	const tracks = visibleTracks();
+	if (!tracks.length) return;
+	replaceQueue(tracks);
+	void player.select(tracks[0].id);
+}
+
+function setBusy(value: boolean): void {
+	busy = value;
+	choose.disabled = value;
+	rescan.disabled = value || !library;
+	tools.setBusy(value);
+}
+
+async function mutate(action: LibraryAction): Promise<void> {
+	if (busy) throw new Error("请等待当前操作完成");
+	setBusy(true);
+	try {
+		const result = await window.music.updateLibrary(action);
+		library = result;
+		tools.setPlaylists(result.playlists ?? []);
+		player.refreshTracks(result.tracks);
+		renderLibrary();
+		element("library-message").textContent = "已保存到本地音乐库";
+	} finally {
+		setBusy(false);
+	}
+}
 
 /** Renders the library without inserting untrusted metadata as HTML. */
 function renderLibrary(): void {
-	const tracks = searchTracks(library?.tracks ?? [], search.value);
+	const tracks = visibleTracks();
+	tools.refresh(tracks, library !== null);
 	const fragment = document.createDocumentFragment();
 	for (const [index, track] of tracks.entries()) {
 		const row = document.createElement("tr");
 		row.dataset.id = track.id;
 		const number = row.insertCell();
 		number.className = "number";
-		number.textContent = String(index + 1).padStart(2, "0");
+		const checkbox = document.createElement("input");
+		checkbox.type = "checkbox";
+		checkbox.className = "track-select";
+		checkbox.checked = tools.isSelected(track.id);
+		checkbox.dataset.unavailable = String(!track.contentHash);
+		checkbox.disabled = busy || !track.contentHash;
+		checkbox.setAttribute("aria-label", `选择 ${track.title}`);
+		if (!track.contentHash) checkbox.title = "无法识别文件内容，不能保存标签";
+		checkbox.addEventListener("change", () => tools.setSelected(track.id, checkbox.checked));
+		const marker = document.createElement("span");
+		marker.className = "track-number";
+		marker.textContent = String(index + 1).padStart(2, "0");
+		number.append(checkbox, marker);
 		const title = row.insertCell();
 		const button = document.createElement("button");
 		button.className = "track-button";
 		button.textContent = track.title;
 		button.title = track.relativePath;
-		button.addEventListener("click", () => void player.select(track.id));
+		button.addEventListener("click", (event) => {
+			if (event.detail <= 1) playTrack(track.id);
+		});
 		title.append(button);
+		if (track.tags?.length) {
+			const chips = document.createElement("div");
+			chips.className = "track-tags";
+			for (const tag of track.tags) {
+				const chip = document.createElement("span");
+				chip.textContent = tag;
+				chips.append(chip);
+			}
+			title.append(chips);
+		}
 		for (const value of [track.artist, track.album, formatTime(track.duration)]) {
 			const cell = row.insertCell();
 			cell.textContent = value;
 			cell.title = value;
 		}
-		row.addEventListener("dblclick", () => void player.select(track.id));
+		row.addEventListener("dblclick", (event) => {
+			if (event.target instanceof Element && event.target.closest("button, input, label")) return;
+			playTrack(track.id);
+		});
 		fragment.append(row);
 	}
 	rows.replaceChildren(fragment);
@@ -64,7 +143,7 @@ function renderLibrary(): void {
 	element("empty-detail").textContent = !library
 		? "选择本地文件夹，建立你的私人音乐库。"
 		: library.tracks.length
-			? "试试不同的关键词。"
+			? "试试不同的关键词或标签筛选条件。"
 			: "支持 MP3、FLAC、WAV、OGG、M4A 等常见格式。";
 	updateActiveRow();
 }
@@ -74,7 +153,9 @@ function updateActiveRow(): void {
 		const active = row.dataset.id === current;
 		row.classList.toggle("active", active);
 		row.setAttribute("aria-selected", String(active));
-		row.cells[0].textContent = active ? (player.playing ? "♪" : "•") : String(row.rowIndex).padStart(2, "0");
+		row.classList.toggle("playing", active && player.playing);
+		const marker = row.querySelector(".track-number");
+		if (marker) marker.textContent = active ? (player.playing ? "♪" : "•") : String(row.rowIndex).padStart(2, "0");
 	}
 	selectedId = current;
 	selectedPlaying = player.playing;
@@ -100,15 +181,18 @@ function renderPlayer(): void {
 	if (selectedId !== track?.id || selectedPlaying !== player.playing) updateActiveRow();
 }
 async function scan(action: () => Promise<MusicLibrary | null>): Promise<void> {
-	choose.disabled = true;
-	rescan.disabled = true;
+	if (busy) return;
+	setBusy(true);
 	element("status").textContent = "正在扫描音乐文件…";
 	try {
 		const result = await action();
 		if (result) {
 			library = result;
-			search.value = "";
-			player.replace(result.tracks);
+			tools.clearSelection();
+			tools.setPlaylists(result.playlists ?? []);
+			// Saved rules remain selected across folder changes; ad-hoc search is reset.
+			tools.selectPlaylist(tools.playlistId);
+			replaceQueue(tools.playlistId ? visibleTracks() : result.tracks);
 			element("folder").textContent = result.folder;
 			element("folder").title = result.folder;
 			element("warnings").hidden = result.warnings.length === 0;
@@ -120,13 +204,15 @@ async function scan(action: () => Promise<MusicLibrary | null>): Promise<void> {
 	} catch (error) {
 		element("status").textContent = `扫描失败：${error instanceof Error ? error.message : String(error)}`;
 	} finally {
-		choose.disabled = false;
-		rescan.disabled = !library;
+		setBusy(false);
 	}
 }
 choose.addEventListener("click", () => void scan(() => window.music.chooseFolder()));
 rescan.addEventListener("click", () => void scan(() => window.music.rescan()));
-search.addEventListener("input", renderLibrary);
+search.addEventListener("input", () => {
+	tools.clearSelection();
+	renderLibrary();
+});
 play.addEventListener("click", () => void player.toggle());
 previous.addEventListener("click", () => void player.previous());
 next.addEventListener("click", () => void player.advance());
@@ -136,3 +222,16 @@ volume.addEventListener("input", () => player.setVolume(Number(volume.value)));
 startTheme();
 renderLibrary();
 renderPlayer();
+
+// Load saved rules even before the user selects a folder. Avoid overwriting a newer scan.
+void window.music
+	.listPlaylists()
+	.then((playlists) => {
+		if (!library) {
+			tools.setPlaylists(playlists);
+			renderLibrary();
+		}
+	})
+	.catch((error: unknown) => {
+		element("library-message").textContent = error instanceof Error ? error.message : String(error);
+	});

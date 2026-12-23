@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { readdir } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { readdir, stat } from "node:fs/promises";
 import { basename, extname, join, relative, resolve } from "node:path";
 import type { MusicLibrary, Track } from "../../shared/music.js";
 
@@ -32,7 +33,8 @@ async function collectFiles(root: string, warnings: string[]): Promise<string[]>
 	const paths: string[] = [];
 	const pending = [root];
 	while (pending.length) {
-		const folder = pending.pop()!;
+		const folder = pending.pop();
+		if (folder === undefined) break;
 		try {
 			for (const entry of await readdir(folder, { withFileTypes: true })) {
 				const path = join(folder, entry.name);
@@ -46,6 +48,18 @@ async function collectFiles(root: string, warnings: string[]): Promise<string[]>
 		}
 	}
 	return paths;
+}
+
+/** Hash the complete file as a stream; reject files changing during the read. */
+export async function hashFile(path: string): Promise<string> {
+	const before = await stat(path);
+	const hash = createHash("sha256");
+	for await (const chunk of createReadStream(path)) hash.update(chunk);
+	const after = await stat(path);
+	if (before.size !== after.size || before.mtimeMs !== after.mtimeMs || before.ino !== after.ino) {
+		throw new Error("File changed during scan");
+	}
+	return hash.digest("hex");
 }
 
 /** Reads metadata with bounded concurrency. Unreadable tags fall back to the file name. */
@@ -66,10 +80,17 @@ export async function scanLibrary(folder: string, readMetadata: MetadataReader):
 			} catch {
 				warnings.push(`Could not read metadata: ${relativePath}`);
 			}
+			let contentHash: string | undefined;
+			try {
+				contentHash = await hashFile(path);
+			} catch {
+				warnings.push(`Could not identify file contents: ${relativePath}`);
+			}
 			const id = createHash("sha256").update(path).digest("hex");
 			paths.set(id, path);
 			tracks.push({
 				id,
+				contentHash,
 				relativePath,
 				title: tags.title?.trim() || basename(path, extname(path)),
 				artist: tags.artist?.trim() || "Unknown artist",

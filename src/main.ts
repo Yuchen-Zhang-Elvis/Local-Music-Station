@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
-import { extname, resolve, sep } from "node:path";
+import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, dialog, ipcMain, protocol } from "electron";
 import { parseFile } from "music-metadata";
+import { LibraryStore } from "./server/services/library-store.js";
 import { serveAudio } from "./server/services/media.js";
 import { scanLibrary } from "./server/services/scanner.js";
 import type { MusicLibrary } from "./shared/music.js";
@@ -15,6 +16,10 @@ let window: BrowserWindow | null = null;
 let paths = new Map<string, string>();
 let folder: string | null = null;
 let busy = false;
+let rawLibrary: MusicLibrary | null = null;
+let store: LibraryStore;
+const primaryInstance = app.requestSingleInstanceLock();
+if (!primaryInstance) app.quit();
 
 /** Loads tags through a mature parser; the original music is never modified. */
 async function loadLibrary(directory: string): Promise<MusicLibrary> {
@@ -22,9 +27,11 @@ async function loadLibrary(directory: string): Promise<MusicLibrary> {
 		const { common, format } = await parseFile(path, { duration: true, skipCovers: true });
 		return { title: common.title, artist: common.artist, album: common.album, duration: format.duration };
 	});
+	const decorated = await store.view(result.library);
+	rawLibrary = result.library;
 	paths = result.paths;
 	folder = result.library.folder;
-	return result.library;
+	return decorated;
 }
 
 function createWindow(): void {
@@ -52,6 +59,8 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
+	if (!primaryInstance) return;
+	store = new LibraryStore(join(app.getPath("userData"), "library-v1.json"));
 	protocol.handle("localmusic", (request) => serveAudio(request, paths));
 	// Serve only bundled UI assets; this scheme cannot browse the local disk.
 	const root = fileURLToPath(new URL("../", import.meta.url));
@@ -62,6 +71,8 @@ void app.whenReady().then(() => {
 		"/dist/renderer/player.js",
 		"/dist/renderer/theme.js",
 		"/dist/renderer/theme-clock.js",
+		"/dist/renderer/library-tools.js",
+		"/dist/shared/library.js",
 		"/dist/shared/music.js",
 		"/dist/shared/playback-queue.js",
 	]);
@@ -101,7 +112,25 @@ void app.whenReady().then(() => {
 			busy = false;
 		}
 	});
+	ipcMain.handle("music:playlists", async (event) => {
+		if (!window || event.sender !== window.webContents) throw new Error("Unauthorized request");
+		return store.playlists();
+	});
+	ipcMain.handle("music:update", async (event, action: unknown) => {
+		if (!window || event.sender !== window.webContents) throw new Error("Unauthorized request");
+		if (!rawLibrary || busy) throw new Error("请先加载音乐库并等待当前操作完成");
+		busy = true;
+		try {
+			return await store.update(rawLibrary, action);
+		} finally {
+			busy = false;
+		}
+	});
 	createWindow();
+	app.on("second-instance", () => {
+		if (window?.isMinimized()) window.restore();
+		window?.focus();
+	});
 	app.on("activate", () => {
 		if (!window) createWindow();
 	});

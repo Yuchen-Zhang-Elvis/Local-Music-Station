@@ -1,6 +1,11 @@
-/** Metadata for a local track. The stable ID is derived from its absolute path. */
+import type { DynamicPlaylist, LibraryAction, Tag } from "./library.js";
+
+/** Metadata for a local track. Playback ID is derived from the absolute path; content identity is separate. */
 export interface Track {
 	readonly id: string;
+	readonly contentHash?: string;
+	readonly songId?: string;
+	readonly tags?: readonly Tag[];
 	readonly title: string;
 	readonly artist: string;
 	readonly album: string;
@@ -12,12 +17,15 @@ export interface MusicLibrary {
 	readonly folder: string;
 	readonly tracks: readonly Track[];
 	readonly warnings: readonly string[];
+	readonly playlists?: readonly DynamicPlaylist[];
 }
 
 /** Only the operations required by the renderer are exposed across IPC. */
 export interface MusicAPI {
 	chooseFolder(): Promise<MusicLibrary | null>;
 	rescan(): Promise<MusicLibrary | null>;
+	updateLibrary(action: LibraryAction): Promise<MusicLibrary>;
+	listPlaylists(): Promise<readonly DynamicPlaylist[]>;
 }
 
 /** Returns a clock-style representation of a duration measured in seconds. */

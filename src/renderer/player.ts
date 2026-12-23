@@ -65,6 +65,12 @@ export class Player {
 		this.onChange();
 	}
 
+	/** Updates displayed metadata without reloading the current audio. */
+	public refreshTracks(tracks: readonly Track[]): void {
+		this.queue.refresh(tracks);
+		this.onChange();
+	}
+
 	private async playAudio(): Promise<void> {
 		const generation = ++this.generation;
 		try {

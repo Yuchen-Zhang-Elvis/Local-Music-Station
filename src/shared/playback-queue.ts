@@ -21,6 +21,12 @@ export class PlaybackQueue {
 		this.index = -1;
 	}
 
+	/** Refreshes metadata without changing queue membership or playback position. */
+	public refresh(tracks: readonly Track[]): void {
+		const byId = new Map(tracks.map((track) => [track.id, track]));
+		this.tracks = this.tracks.map((track) => byId.get(track.id) ?? track);
+	}
+
 	/** Selects a track by ID, leaving the selection unchanged if it is absent. */
 	public select(id: string): Track | undefined {
 		const index = this.tracks.findIndex((track) => track.id === id);
